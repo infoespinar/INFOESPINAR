@@ -3,36 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Foro · InfoEspinar</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Foro vecinal | infoespinar.com</title>
 <style>
-:root{--bg:#f6f7f5;--card:#fff;--tx:#1f2a24;--mut:#66726b;--ac:#2f6b4f;--bd:#dde3df;--err:#b3261e}
-*{box-sizing:border-box}
-body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
-main,header{max-width:760px;margin:0 auto;padding:16px}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-h1{font-size:1.4rem;margin:0}h2{font-size:1.2rem;margin:.2rem 0 .6rem}
-a{color:var(--ac)}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px;margin:10px 0}
-.meta{color:var(--mut);font-size:.85rem}
-.body{white-space:pre-wrap;overflow-wrap:anywhere;margin:.4rem 0}
-input,textarea{width:100%;font:inherit;padding:9px;border:1px solid var(--bd);border-radius:6px;margin:4px 0;background:#fff}
-button{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--ac);background:var(--ac);color:#fff;cursor:pointer}
-button.sec{background:#fff;color:var(--ac)}
-button.link{border:0;background:none;color:var(--mut);padding:2px 6px;text-decoration:underline;font-size:.85rem}
-button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #8cc5a8;outline-offset:2px}
+@import url('https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Lato',sans-serif;background:#f4f6f9;color:#334155;display:flex;flex-direction:column;min-height:100vh}
+.header{background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#fff;text-align:center;padding:32px 20px;box-shadow:0 4px 20px rgba(0,0,0,.12)}
+.header-logo-link{display:inline-flex;align-items:center;gap:12px;text-decoration:none;color:#fff;margin-bottom:12px;background:rgba(255,255,255,.1);padding:8px 18px;border-radius:30px;border:1px solid rgba(255,255,255,.2)}
+.header-bandera{width:32px;height:32px;object-fit:cover;border-radius:6px}
+.header h1{font-size:24px;font-weight:900;text-transform:uppercase}
+.header p{font-size:15px;opacity:.9}
+.main-container{max-width:760px;width:100%;margin:0 auto;padding:15px 12px;flex-grow:1}
+.barra{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0}
+#session{display:flex;align-items:center;gap:10px}
+a{color:#1d4ed8}
+.volver{font-weight:700;font-size:14px;text-decoration:none}
+h2{font-size:18px;font-weight:900;color:#1e293b;margin-bottom:8px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:18px 20px;margin:12px 0;box-shadow:0 4px 6px -1px rgba(0,0,0,.03)}
+a.thread{display:block;text-decoration:none;color:inherit;border-left:5px solid var(--c);transition:transform .2s,box-shadow .2s}
+a.thread:hover{transform:translateY(-3px);box-shadow:0 12px 24px rgba(0,0,0,.09)}
+a.thread strong{display:block;font-size:17px;color:#1e293b;margin:6px 0 2px}
+.meta{color:#64748b;font-size:13px}
+.cat{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;border:1px solid var(--c);color:#1e293b}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 4px}
+.body{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 6px;line-height:1.55}
+label{display:block;font-size:13px;color:#64748b;margin-top:6px}
+input,textarea,select{width:100%;font:inherit;font-size:15px;padding:12px 14px;border:1px solid #cbd5e1;border-radius:10px;margin:5px 0;background:#fff;color:#1e293b}
+button{font:inherit;font-size:13px;font-weight:700;padding:10px 16px;border-radius:30px;border:1px solid #2563eb;background:#2563eb;color:#fff;cursor:pointer}
+button:hover{background:#1d4ed8}
+button.sec,button.chip{background:#fff;color:#334155;border-color:#cbd5e1}
+button.sec:hover,button.chip:hover{background:#eff6ff}
+button.chip[aria-pressed="true"]{background:#1e3a8a;border-color:#1e3a8a;color:#fff}
+button.link{border:0;background:none;color:#64748b;padding:4px 6px;text-decoration:underline;font-weight:400}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.msg{padding:10px;border-radius:6px;background:#fff6e0;border:1px solid #ecd9a0;margin:10px 0}
-.err{color:var(--err);font-size:.9rem}
-.thread{display:block;text-decoration:none;color:inherit}
-.thread:hover{border-color:var(--ac)}
+.msg{padding:14px 16px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;margin:12px 0;font-size:14px}
+.err{color:#dc2626;font-size:13.5px;margin:4px 0}
+hr{border:0;border-top:1px solid #e2e8f0;margin:14px 0}
+.footer{background:#1e293b;color:#94a3b8;text-align:center;padding:20px;margin-top:40px;font-size:13px;line-height:1.7;border-top:3px solid #3b82f6}
+.footer a{color:#3b82f6;text-decoration:none;font-weight:700}
 </style>
 </head>
 <body>
-<header>
-  <h1><a href="#" style="text-decoration:none">Foro de El Espinar</a></h1>
-  <div id="session" class="row"></div>
+<header class="header">
+  <a href="index.html" class="header-logo-link">
+    <img src="https://i.imgur.com/di5CaLV.png" class="header-bandera" alt="Bandera El Espinar">
+    <h1>infoespinar.com</h1>
+  </a>
+  <p>Foro vecinal de El Espinar, San Rafael, La Estación y Los Ángeles</p>
 </header>
-<main id="app"><p>Cargando…</p></main>
+<main class="main-container">
+  <div class="barra"><a href="index.html" class="volver">← Volver al inicio</a><div id="session"></div></div>
+  <div id="app"><p class="meta">Cargando…</p></div>
+</main>
+<footer class="footer">
+  <p>© 2026 InfoEspinar. Todos los derechos reservados.</p>
+  <p>Contacto: <a href="mailto:info@infoespinar.com">info@infoespinar.com</a></p>
+</footer>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -48,12 +76,25 @@ const app = initializeApp({
   appId: "1:91201854915:web:65ed686ccba66ee4d7f176"
 });
 const auth = getAuth(app), db = getFirestore(app);
+
+/* TEMÁTICAS: cambia, añade o quita aquí. No cambies un "id" que ya tenga temas. */
+const CATS = [
+  {id:'general',    nombre:'💬 General',             color:'#64748b'},
+  {id:'avisos',     nombre:'📢 Avisos e incidencias', color:'#ef4444'},
+  {id:'preguntas',  nombre:'❓ Preguntas y consejos', color:'#3b82f6'},
+  {id:'planes',     nombre:'🏔️ Planes y ocio',        color:'#a855f7'},
+  {id:'transporte', nombre:'🚗 Transporte',           color:'#eab308'},
+  {id:'mascotas',   nombre:'🐾 Mascotas',             color:'#d97706'}
+];
+const catDe = id => CATS.find(c => c.id === id) || CATS[0];
+const etiqueta = id => { const c = catDe(id); return `<span class="cat" style="--c:${c.color}">${c.nombre}</span>`; };
+let filtro = '';
+
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = t => t && t.toDate ? t.toDate().toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}) : '';
 let user = null, isMod = false, authMsg = '';
 
-const canWrite = () => user && user.emailVerified;
 const errText = e => ({
   'auth/invalid-credential':'Correo o contraseña incorrectos.',
   'auth/email-already-in-use':'Ya existe una cuenta con ese correo.',
@@ -92,8 +133,8 @@ function authBox() {
   return `<div class="card"><h2>Entrar para participar</h2>
   <p class="meta">Puedes leer sin cuenta. Para escribir, entra con Google o con tu correo.</p>
   ${authMsg ? `<p class="err" role="alert">${esc(authMsg)}</p>` : ''}
-  <div class="row"><button id="g">Entrar con Google</button></div>
-  <hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">
+  <div class="row" style="margin-top:10px"><button id="g">Entrar con Google</button></div>
+  <hr>
   <label>Nombre (solo para crear cuenta)<input id="nm" autocomplete="name"></label>
   <label>Correo<input id="em" type="email" autocomplete="email"></label>
   <label>Contraseña<input id="pw" type="password" autocomplete="current-password"></label>
@@ -134,25 +175,36 @@ async function viewList() {
   if (!user) h += authBox();
   else if (!user.emailVerified) h += verifyBox();
   else h += `<div class="card"><h2>Nuevo tema</h2>
+    <select id="tc" aria-label="Temática"><option value="">Elige una temática…</option>${CATS.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('')}</select>
     <input id="tt" maxlength="120" placeholder="Título"><textarea id="tb" rows="4" maxlength="5000" placeholder="Escribe tu mensaje"></textarea>
     <p class="err" id="te" role="alert"></p><button id="tn">Publicar tema</button></div>`;
-  h += '<h2>Últimos temas</h2><div id="lst"><p class="meta">Cargando…</p></div>';
+  h += '<div class="chips" id="chips"></div><div id="lst"><p class="meta">Cargando…</p></div>';
   a.innerHTML = h;
   if (!user) bindAuth(); else bindVerify();
+  const tc = $('#tc'), chips = $('#chips'), lst = $('#lst');
+  if (tc) tc.value = filtro;
   const tn = $('#tn');
   if (tn) tn.onclick = async () => {
-    const title = $('#tt').value.trim(), body = $('#tb').value.trim();
-    if (title.length < 3 || !body) { $('#te').textContent = 'Escribe un título y un mensaje.'; return; }
+    const category = tc.value, title = $('#tt').value.trim(), body = $('#tb').value.trim();
+    if (!category || title.length < 3 || !body) { $('#te').textContent = 'Elige una temática y escribe un título y un mensaje.'; return; }
     try {
-      const r = await addDoc(collection(db, 'threads'), {title, body, uid: user.uid, name: user.displayName, createdAt: serverTimestamp()});
+      const r = await addDoc(collection(db, 'threads'), {category, title, body, uid: user.uid, name: user.displayName, createdAt: serverTimestamp()});
       location.hash = '#hilo-' + r.id;
     } catch (e) { $('#te').textContent = errText(e); }
   };
   try {
-    const s = await getDocs(query(collection(db, 'threads'), orderBy('createdAt', 'desc'), limit(50)));
-    $('#lst').innerHTML = s.empty ? '<p class="meta">Aún no hay temas. Sé la primera persona en escribir.</p>'
-      : s.docs.map(d => { const t = d.data(); return `<a class="card thread" href="#hilo-${d.id}"><strong>${esc(t.title)}</strong><div class="meta">${esc(t.name)} · ${fmt(t.createdAt)}</div></a>`; }).join('');
-  } catch (e) { $('#lst').innerHTML = '<p class="err">No se han podido cargar los temas.</p>'; }
+    const s = await getDocs(query(collection(db, 'threads'), orderBy('createdAt', 'desc'), limit(200)));
+    const temas = s.docs.map(d => ({id: d.id, ...d.data()}));
+    const pintar = () => {
+      chips.innerHTML = [{id: '', nombre: 'Todos'}, ...CATS].map(c => `<button class="chip" data-cat="${c.id}" aria-pressed="${filtro === c.id}">${c.nombre} (${temas.filter(t => !c.id || catDe(t.category).id === c.id).length})</button>`).join('');
+      const ver = temas.filter(t => !filtro || catDe(t.category).id === filtro);
+      lst.innerHTML = ver.length
+        ? ver.map(t => `<a class="card thread" style="--c:${catDe(t.category).color}" href="#hilo-${t.id}">${etiqueta(t.category)}<strong>${esc(t.title)}</strong><div class="meta">${esc(t.name)} · ${fmt(t.createdAt)}</div></a>`).join('')
+        : '<p class="meta">Aún no hay temas aquí. Sé la primera persona en escribir.</p>';
+      chips.querySelectorAll('button').forEach(b => b.onclick = () => { filtro = b.dataset.cat; if (tc) tc.value = filtro; pintar(); });
+    };
+    pintar();
+  } catch (e) { lst.innerHTML = '<p class="err">No se han podido cargar los temas.</p>'; }
 }
 
 async function viewThread(id) {
@@ -163,10 +215,10 @@ async function viewThread(id) {
     if (!ts.exists()) { a.innerHTML = '<p>Este tema no existe o ha sido eliminado. <a href="#">Volver</a></p>'; return; }
     const t = ts.data();
     const ps = await getDocs(query(collection(db, 'threads', id, 'posts'), orderBy('createdAt', 'asc'), limit(200)));
-    const tools = (uid, pid) => `<div class="row">${user && user.emailVerified && uid !== user.uid ? `<button class="link" data-rep="${pid || ''}">Reportar</button>` : ''}${user && (uid === user.uid || isMod) ? `<button class="link" data-del="${pid || ''}">Borrar</button>` : ''}</div>`;
+    const tools = (uid, pid) => `<div class="row">${user && user.emailVerified && uid !== user.uid ? `<button class="link" data-rep="${pid}">Reportar</button>` : ''}${user && (uid === user.uid || isMod) ? `<button class="link" data-del="${pid}">Borrar</button>` : ''}</div>`;
     let h = `<p><a href="#">← Todos los temas</a></p>
-      <div class="card"><h2>${esc(t.title)}</h2><div class="meta">${esc(t.name)} · ${fmt(t.createdAt)}</div><div class="body">${esc(t.body)}</div>${tools(t.uid, '')}</div>`;
-    h += ps.docs.map(d => { const p = d.data(); return `<div class="card" id="p-${d.id}"><div class="meta">${esc(p.name)} · ${fmt(p.createdAt)}</div><div class="body">${esc(p.body)}</div>${tools(p.uid, d.id)}</div>`; }).join('');
+      <div class="card">${etiqueta(t.category)}<h2 style="margin-top:10px">${esc(t.title)}</h2><div class="meta">${esc(t.name)} · ${fmt(t.createdAt)}</div><div class="body">${esc(t.body)}</div>${tools(t.uid, '')}</div>`;
+    h += ps.docs.map(d => { const p = d.data(); return `<div class="card"><div class="meta">${esc(p.name)} · ${fmt(p.createdAt)}</div><div class="body">${esc(p.body)}</div>${tools(p.uid, d.id)}</div>`; }).join('');
     if (!user) h += authBox();
     else if (!user.emailVerified) h += verifyBox();
     else h += `<div class="card"><h2>Responder</h2><textarea id="rb" rows="3" maxlength="3000" placeholder="Escribe tu respuesta"></textarea><p class="err" id="re" role="alert"></p><button id="rn">Publicar respuesta</button></div>`;
