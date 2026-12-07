@@ -88,7 +88,7 @@ details.plegado[open]{display:block;border-radius:16px;padding:18px 20px}
   <p>Foro vecinal de El Espinar, San Rafael, La Estación y Los Ángeles</p>
 </header>
 <main class="main-container">
-  <div class="barra"><a href="index.html" class="volver">← Volver al inicio</a><div id="session"></div></div>
+  <div class="barra"><div id="session"></div></div>
   <div id="app"><p class="meta">Cargando…</p></div>
 </main>
 <footer class="footer">
@@ -135,6 +135,13 @@ const lugar = t => { const ids = nucleosDe(t); return `<span class="lugar">📍 
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Convierte URLs http(s) en enlaces seguros sin permitir HTML introducido por usuarios.
+const textoConEnlaces = valor => String(valor || '').split(/(https?:\/\/[^\s]+)/gi).map(parte => {
+  if (!/^https?:\/\//i.test(parte)) return esc(parte);
+  let url = parte, cola = '';
+  while (/[.,!?;:)\]»]$/.test(url)) { cola = url.slice(-1) + cola; url = url.slice(0, -1); }
+  return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer nofollow">${esc(url)}</a>${esc(cola)}`;
+}).join('');
 const fmt = t => t && t.toDate ? t.toDate().toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}) : '';
 let user = null, isMod = false, authMsg = '';
 
@@ -286,8 +293,8 @@ async function viewThread(id) {
     const ps = await getDocs(query(collection(db, 'threads', id, 'posts'), orderBy('createdAt', 'asc'), limit(200)));
     const tools = (uid, pid) => `<div class="row">${user && user.emailVerified && uid !== user.uid ? `<button class="link" data-rep="${pid}">Reportar</button>` : ''}${user && (uid === user.uid || isMod) ? `<button class="link" data-del="${pid}">Borrar</button>` : ''}</div>`;
     let h = `<p><a href="#">← Todos los temas</a></p>
-      <div class="card">${etiqueta(t.category)}${lugar(t)}<h2 style="margin-top:10px">${esc(t.title)}</h2><div class="meta">${esc(t.name)} · ${fmt(t.createdAt)}</div><div class="body">${esc(t.body)}</div>${tools(t.uid, '')}</div>`;
-    h += ps.docs.map(d => { const p = d.data(); return `<div class="card"><div class="meta">${esc(p.name)} · ${fmt(p.createdAt)}</div><div class="body">${esc(p.body)}</div>${tools(p.uid, d.id)}</div>`; }).join('');
+      <div class="card">${etiqueta(t.category)}${lugar(t)}<h2 style="margin-top:10px">${esc(t.title)}</h2><div class="meta">${esc(t.name)} · ${fmt(t.createdAt)}</div><div class="body">${textoConEnlaces(t.body)}</div>${tools(t.uid, '')}</div>`;
+    h += ps.docs.map(d => { const p = d.data(); return `<div class="card"><div class="meta">${esc(p.name)} · ${fmt(p.createdAt)}</div><div class="body">${textoConEnlaces(p.body)}</div>${tools(p.uid, d.id)}</div>`; }).join('');
     if (!user) h += loginPlegado('Entrar para responder');
     else if (!user.emailVerified) h += verifyBox();
     else h += `<div class="card"><h2>Responder</h2><textarea id="rb" rows="3" maxlength="3000" placeholder="Escribe tu respuesta"></textarea><p class="err" id="re" role="alert"></p><button id="rn">Publicar respuesta</button></div>`;
