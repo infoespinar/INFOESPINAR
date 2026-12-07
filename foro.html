@@ -227,7 +227,7 @@ async function viewList() {
   let h = '';
   if (!user) h += `${loginPlegado('Entrar para escribir')}`;
   else if (!user.emailVerified) h += verifyBox();
-  else h += `<details class="card"><summary>✏️ Escribir un tema</summary>
+  else h += `<details class="card"><summary>Escribir un tema</summary>
     <select id="tc" aria-label="Temática"><option value="">Elige una temática…</option>${CATS.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('')}</select>
     <input id="tt" maxlength="120" placeholder="Título"><textarea id="tb" rows="4" maxlength="5000" placeholder="Escribe tu mensaje"></textarea>
     <fieldset><legend>¿A qué núcleos afecta?</legend><div class="checks"><label><input type="checkbox" id="todos">Todos</label>${NUCLEOS.map(n => `<label><input type="checkbox" name="nuc" value="${n.id}">${n.nombre}</label>`).join('')}</div></fieldset>
@@ -273,7 +273,7 @@ async function viewList() {
         }).join('');
       }).join('');
       const activos = [NUCLEOS.find(n => n.id === filtroN), CATS.find(c => c.id === filtro)].filter(Boolean).map(x => x.nombre);
-      $('#fs').textContent = activos.length ? `🔎 Filtrando: ${activos.join(' + ')}` : '🔎 Filtrar';
+      $('#fs').textContent = activos.length ? `Filtrando: ${activos.join(' + ')}` : 'Filtrar';
       lst.innerHTML = !ver.length ? '<p class="meta">Aún no hay temas aquí. Sé la primera persona en escribir.</p>'
         : activos.length ? ver.map(fila).join('') : agrupar();
       cn.querySelectorAll('button').forEach(x => x.onclick = () => { filtroN = x.dataset.id; checks.forEach(c => c.checked = c.value === filtroN); if (todos) todos.checked = false; pintar(); });
