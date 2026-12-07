@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foro · InfoEspinar</title>
+<style>
+:root{--bg:#f6f7f5;--card:#fff;--tx:#1f2a24;--mut:#66726b;--ac:#2f6b4f;--bd:#dde3df;--err:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+main,header{max-width:760px;margin:0 auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:1.4rem;margin:0}h2{font-size:1.2rem;margin:.2rem 0 .6rem}
+a{color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px;margin:10px 0}
+.meta{color:var(--mut);font-size:.85rem}
+.body{white-space:pre-wrap;overflow-wrap:anywhere;margin:.4rem 0}
+input,textarea{width:100%;font:inherit;padding:9px;border:1px solid var(--bd);border-radius:6px;margin:4px 0;background:#fff}
+button{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--ac);background:var(--ac);color:#fff;cursor:pointer}
+button.sec{background:#fff;color:var(--ac)}
+button.link{border:0;background:none;color:var(--mut);padding:2px 6px;text-decoration:underline;font-size:.85rem}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #8cc5a8;outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.msg{padding:10px;border-radius:6px;background:#fff6e0;border:1px solid #ecd9a0;margin:10px 0}
+.err{color:var(--err);font-size:.9rem}
+.thread{display:block;text-decoration:none;color:inherit}
+.thread:hover{border-color:var(--ac)}
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="#" style="text-decoration:none">Foro de El Espinar</a></h1>
+  <div id="session" class="row"></div>
+</header>
+<main id="app"><p>Cargando…</p></main>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithPopup,GoogleAuthProvider,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,updateProfile,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,collection,doc,getDoc,setDoc,addDoc,deleteDoc,query,orderBy,limit,getDocs,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyBt_zuFyG2Qy3wgULzBzLeeiJLRVjh_zW8",
+  authDomain: "infoespinar.firebaseapp.com",
+  projectId: "infoespinar",
+  storageBucket: "infoespinar.firebasestorage.app",
+  messagingSenderId: "91201854915",
+  appId: "1:91201854915:web:65ed686ccba66ee4d7f176"
+});
+const auth = getAuth(app), db = getFirestore(app);
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = t => t && t.toDate ? t.toDate().toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}) : '';
+let user = null, isMod = false, authMsg = '';
+
+const canWrite = () => user && user.emailVerified;
+const errText = e => ({
+  'auth/invalid-credential':'Correo o contraseña incorrectos.',
+  'auth/email-already-in-use':'Ya existe una cuenta con ese correo.',
+  'auth/weak-password':'La contraseña debe tener al menos 6 caracteres.',
+  'auth/invalid-email':'El correo no es válido.',
+  'auth/popup-closed-by-user':'Has cerrado la ventana de Google.',
+  'permission-denied':'No tienes permiso para hacer esto.'
+}[e.code] || 'Ha ocurrido un error. Inténtalo de nuevo.');
+
+onAuthStateChanged(auth, async u => {
+  user = u; isMod = false;
+  if (u) {
+    try {
+      const r = doc(db, 'users', u.uid), s = await getDoc(r);
+      if (!s.exists()) await setDoc(r, {role: 'user'}); else isMod = s.data().role === 'mod';
+    } catch (e) { console.error(e); }
+  }
+  renderSession(); route();
+});
+
+function renderSession() {
+  const s = $('#session');
+  if (!user) { s.innerHTML = ''; return; }
+  s.innerHTML = `<span class="meta">${esc(user.displayName || user.email)}${isMod ? ' (moderador)' : ''}</span><button class="sec" id="out">Salir</button>`;
+  $('#out').onclick = () => signOut(auth);
+}
+
+window.addEventListener('hashchange', route);
+function route() {
+  const h = location.hash;
+  if (h.startsWith('#hilo-')) return viewThread(h.slice(6));
+  viewList();
+}
+
+function authBox() {
+  return `<div class="card"><h2>Entrar para participar</h2>
+  <p class="meta">Puedes leer sin cuenta. Para escribir, entra con Google o con tu correo.</p>
+  ${authMsg ? `<p class="err" role="alert">${esc(authMsg)}</p>` : ''}
+  <div class="row"><button id="g">Entrar con Google</button></div>
+  <hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">
+  <label>Nombre (solo para crear cuenta)<input id="nm" autocomplete="name"></label>
+  <label>Correo<input id="em" type="email" autocomplete="email"></label>
+  <label>Contraseña<input id="pw" type="password" autocomplete="current-password"></label>
+  <div class="row"><button id="li">Entrar</button><button class="sec" id="su">Crear cuenta</button><button class="link" id="rp">He olvidado la contraseña</button></div></div>`;
+}
+function bindAuth() {
+  const go = async fn => { authMsg = ''; try { await fn(); } catch (e) { authMsg = errText(e); route(); } };
+  $('#g').onclick = () => go(() => signInWithPopup(auth, new GoogleAuthProvider()));
+  $('#li').onclick = () => go(() => signInWithEmailAndPassword(auth, $('#em').value.trim(), $('#pw').value));
+  $('#su').onclick = () => go(async () => {
+    const n = $('#nm').value.trim();
+    if (n.length < 2) { authMsg = 'Escribe tu nombre para crear la cuenta.'; return route(); }
+    const c = await createUserWithEmailAndPassword(auth, $('#em').value.trim(), $('#pw').value);
+    await updateProfile(c.user, {displayName: n});
+    await sendEmailVerification(c.user);
+    await c.user.getIdToken(true);
+    authMsg = ''; renderSession(); route();
+  });
+  $('#rp').onclick = () => go(async () => {
+    await sendPasswordResetEmail(auth, $('#em').value.trim());
+    authMsg = 'Te hemos enviado un correo para restablecer la contraseña.'; route();
+  });
+}
+
+function verifyBox() {
+  return `<div class="msg">Falta verificar tu correo. Revisa tu bandeja (y el spam) y pulsa el enlace.
+  <div class="row" style="margin-top:8px"><button class="sec" id="rv">Ya lo he verificado</button><button class="link" id="rs">Reenviar correo</button></div></div>`;
+}
+function bindVerify() {
+  const rv = $('#rv'); if (!rv) return;
+  rv.onclick = async () => { await user.reload(); await user.getIdToken(true); route(); };
+  $('#rs').onclick = async () => { await sendEmailVerification(user); alert('Correo enviado.'); };
+}
+
+async function viewList() {
+  const a = $('#app');
+  let h = '';
+  if (!user) h += authBox();
+  else if (!user.emailVerified) h += verifyBox();
+  else h += `<div class="card"><h2>Nuevo tema</h2>
+    <input id="tt" maxlength="120" placeholder="Título"><textarea id="tb" rows="4" maxlength="5000" placeholder="Escribe tu mensaje"></textarea>
+    <p class="err" id="te" role="alert"></p><button id="tn">Publicar tema</button></div>`;
+  h += '<h2>Últimos temas</h2><div id="lst"><p class="meta">Cargando…</p></div>';
+  a.innerHTML = h;
+  if (!user) bindAuth(); else bindVerify();
+  const tn = $('#tn');
+  if (tn) tn.onclick = async () => {
+    const title = $('#tt').value.trim(), body = $('#tb').value.trim();
+    if (title.length < 3 || !body) { $('#te').textContent = 'Escribe un título y un mensaje.'; return; }
+    try {
+      const r = await addDoc(collection(db, 'threads'), {title, body, uid: user.uid, name: user.displayName, createdAt: serverTimestamp()});
+      location.hash = '#hilo-' + r.id;
+    } catch (e) { $('#te').textContent = errText(e); }
+  };
+  try {
+    const s = await getDocs(query(collection(db, 'threads'), orderBy('createdAt', 'desc'), limit(50)));
+    $('#lst').innerHTML = s.empty ? '<p class="meta">Aún no hay temas. Sé la primera persona en escribir.</p>'
+      : s.docs.map(d => { const t = d.data(); return `<a class="card thread" href="#hilo-${d.id}"><strong>${esc(t.title)}</strong><div class="meta">${esc(t.name)} · ${fmt(t.createdAt)}</div></a>`; }).join('');
+  } catch (e) { $('#lst').innerHTML = '<p class="err">No se han podido cargar los temas.</p>'; }
+}
+
+async function viewThread(id) {
+  const a = $('#app');
+  a.innerHTML = '<p class="meta">Cargando…</p>';
+  try {
+    const ts = await getDoc(doc(db, 'threads', id));
+    if (!ts.exists()) { a.innerHTML = '<p>Este tema no existe o ha sido eliminado. <a href="#">Volver</a></p>'; return; }
+    const t = ts.data();
+    const ps = await getDocs(query(collection(db, 'threads', id, 'posts'), orderBy('createdAt', 'asc'), limit(200)));
+    const tools = (uid, pid) => `<div class="row">${user && user.emailVerified && uid !== user.uid ? `<button class="link" data-rep="${pid || ''}">Reportar</button>` : ''}${user && (uid === user.uid || isMod) ? `<button class="link" data-del="${pid || ''}">Borrar</button>` : ''}</div>`;
+    let h = `<p><a href="#">← Todos los temas</a></p>
+      <div class="card"><h2>${esc(t.title)}</h2><div class="meta">${esc(t.name)} · ${fmt(t.createdAt)}</div><div class="body">${esc(t.body)}</div>${tools(t.uid, '')}</div>`;
+    h += ps.docs.map(d => { const p = d.data(); return `<div class="card" id="p-${d.id}"><div class="meta">${esc(p.name)} · ${fmt(p.createdAt)}</div><div class="body">${esc(p.body)}</div>${tools(p.uid, d.id)}</div>`; }).join('');
+    if (!user) h += authBox();
+    else if (!user.emailVerified) h += verifyBox();
+    else h += `<div class="card"><h2>Responder</h2><textarea id="rb" rows="3" maxlength="3000" placeholder="Escribe tu respuesta"></textarea><p class="err" id="re" role="alert"></p><button id="rn">Publicar respuesta</button></div>`;
+    a.innerHTML = h;
+    if (!user) bindAuth(); else bindVerify();
+    const rn = $('#rn');
+    if (rn) rn.onclick = async () => {
+      const body = $('#rb').value.trim(); if (!body) return;
+      try { await addDoc(collection(db, 'threads', id, 'posts'), {body, uid: user.uid, name: user.displayName, createdAt: serverTimestamp()}); viewThread(id); }
+      catch (e) { $('#re').textContent = errText(e); }
+    };
+    a.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      const pid = b.dataset.del;
+      if (!confirm(pid ? '¿Borrar esta respuesta?' : '¿Borrar el tema entero?')) return;
+      try {
+        if (pid) { await deleteDoc(doc(db, 'threads', id, 'posts', pid)); viewThread(id); }
+        else { await deleteDoc(doc(db, 'threads', id)); location.hash = ''; }
+      } catch (e) { alert(errText(e)); }
+    });
+    a.querySelectorAll('[data-rep]').forEach(b => b.onclick = async () => {
+      const reason = prompt('¿Por qué quieres reportar este mensaje?'); if (!reason) return;
+      try { await addDoc(collection(db, 'reports'), {threadId: id, postId: b.dataset.rep, reason: reason.slice(0, 300), uid: user.uid, createdAt: serverTimestamp()}); alert('Gracias. Un moderador lo revisará.'); }
+      catch (e) { alert(errText(e)); }
+    });
+  } catch (e) { a.innerHTML = '<p class="err">No se ha podido cargar el tema. <a href="#">Volver</a></p>'; }
+}
+</script>
+</body>
+</html>
