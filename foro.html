@@ -199,10 +199,32 @@ a.thread strong{
   flex-wrap:wrap
 }
 
+.author-link{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  background:none;
+  border:0;
+  padding:2px 4px 2px 0;
+  margin:0;
+  color:#314b39;
+  font-weight:800;
+  font-size:14px;
+  cursor:pointer;
+  text-decoration:none
+}
+
+.author-link:hover{
+  background:none;
+  transform:none;
+  color:var(--green);
+  text-decoration:underline
+}
+
 .author-name{
   font-size:14px;
   font-weight:800;
-  color:#314b39
+  color:inherit
 }
 
 .author-avatar{
@@ -237,7 +259,6 @@ a.thread strong{
   display:inline-block;
   font-size:11.5px;
   color:#8a6330;
-  margin-left:7px;
   font-weight:600
 }
 
@@ -248,6 +269,27 @@ a.thread strong{
   line-height:1.7;
   font-size:15px;
   color:#3e4940
+}
+
+.post-image{
+  display:block;
+  max-width:100%;
+  max-height:420px;
+  width:auto;
+  border-radius:12px;
+  margin-top:12px;
+  border:1px solid var(--line);
+  background:#f8f8f2
+}
+
+.external-link-box{
+  margin-top:10px;
+  padding:10px 13px;
+  border-radius:12px;
+  background:#f7f9f5;
+  border:1px solid #e1e8dc;
+  font-size:13.5px;
+  word-break:break-all
 }
 
 /* Formularios */
@@ -270,6 +312,12 @@ input,textarea,select{
   margin:6px 0;
   background:#fff;
   color:var(--ink)
+}
+
+input[type="file"]{
+  padding:9px 12px;
+  font-size:13.5px;
+  background:#fcfcf8
 }
 
 textarea{
@@ -298,6 +346,12 @@ button{
 button:hover{
   background:var(--green-dark);
   transform:translateY(-1px)
+}
+
+button:disabled{
+  opacity:.6;
+  cursor:not-allowed;
+  transform:none
 }
 
 button.sec,button.chip{
@@ -349,6 +403,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   color:#b43e36;
   font-size:13.5px;
   margin:6px 0
+}
+
+.hint{
+  font-size:12px;
+  color:var(--muted);
+  margin-top:2px
 }
 
 hr{
@@ -407,7 +467,8 @@ legend,.filtro-t{
 .checks{
   display:flex;
   flex-wrap:wrap;
-  gap:8px
+  gap:8px;
+  margin-top:6px
 }
 
 .checks label{
@@ -608,7 +669,7 @@ legend,.filtro-t{
     <img src="https://i.imgur.com/di5CaLV.png" class="header-bandera" alt="Bandera El Espinar">
     <h1>infoespinar.com</h1>
   </a>
-  <p>Foro vecinal de El Espinar, San Rafael, La Estación y Los Ángeles</p>
+  <p>Foro vecinal de El Espinar, San Rafael, Los Ángeles de San Rafael, La Estación y Gudillos</p>
 </header>
 
 <main class="main-container">
@@ -621,7 +682,7 @@ legend,.filtro-t{
   <p>Contacto: <a href="mailto:info@infoespinar.com">info@infoespinar.com</a></p>
 </footer>
 
-  <script type="module">
+<script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 
 import {
@@ -634,7 +695,6 @@ import {
   signInWithEmailAndPassword,
   sendEmailVerification,
   sendPasswordResetEmail,
-  updateProfile,
   signOut
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
@@ -653,6 +713,13 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
+import {
+  getStorage,
+  ref as storageRef,
+  uploadBytes,
+  getDownloadURL
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
+
 const appFirebase = initializeApp({
   apiKey: "AIzaSyBt_zuFyG2Qy3wgULzBzLeeiJLRVjh_zW8",
   authDomain: "infoespinar.firebaseapp.com",
@@ -664,11 +731,15 @@ const appFirebase = initializeApp({
 
 const auth = getAuth(appFirebase);
 const db = getFirestore(appFirebase);
+const storage = getStorage(appFirebase);
 
 const $ = selector => document.querySelector(selector);
 
 let user = null;
+let profile = null;
 let isMod = false;
+
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024; // 3 MB
 
 const CATS = {
   general: "General",
@@ -682,9 +753,12 @@ const CATS = {
 const NUCLEOS = {
   espinar: "El Espinar",
   sanrafael: "San Rafael",
+  lasr: "Los Ángeles de San Rafael",
   estacion: "La Estación",
-  lasr: "Los Ángeles de San Rafael"
+  gudillos: "Gudillos"
 };
+
+const ORDEN_NUCLEOS = Object.keys(NUCLEOS);
 
 const COLORES = {
   general: "#6b8e73",
@@ -707,8 +781,15 @@ function nucleosDe(nucleo) {
   return NUCLEOS[nucleo] || nucleo || "";
 }
 
-function lugar(nucleo) {
-  return nucleosDe(nucleo);
+function formatearNucleosTema(tema) {
+  const lista = Array.isArray(tema.nucleos) && tema.nucleos.length
+    ? tema.nucleos
+    : (tema.nucleo ? [tema.nucleo] : []);
+
+  if (lista.length === ORDEN_NUCLEOS.length) {
+    return "Todos los núcleos";
+  }
+  return lista.map(n => nucleosDe(n)).filter(Boolean).join(" · ");
 }
 
 function esc(valor) {
@@ -721,35 +802,73 @@ function esc(valor) {
   })[caracter]);
 }
 
+function normalizarUrlExterna(url) {
+  const limpia = String(url || "").trim();
+  if (!limpia) return "";
+  try {
+    const parsed = new URL(limpia);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.href;
+    }
+    return "";
+  } catch {
+    return "";
+  }
+}
+
 function textoConEnlaces(texto) {
   const seguro = esc(texto);
-
   return seguro.replace(
     /(https?:\/\/[^\s<]+)/g,
-    '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>'
+    match => {
+      const urlSegura = normalizarUrlExterna(match);
+      if (!urlSegura) return match;
+      return `<a href="${esc(urlSegura)}" target="_blank" rel="noopener noreferrer">${esc(urlSegura)}</a>`;
+    }
   );
+}
+
+function renderEnlaceExterno(url) {
+  const urlSegura = normalizarUrlExterna(url);
+  if (!urlSegura) return "";
+  return `
+    <div class="external-link-box">
+      🔗 Enlace: <a href="${esc(urlSegura)}" target="_blank" rel="noopener noreferrer">${esc(urlSegura)}</a>
+    </div>
+  `;
+}
+
+function renderImagen(url, alt = "Imagen adjunta") {
+  const urlSegura = normalizarUrlExterna(url);
+  if (!urlSegura) return "";
+  return `<img src="${esc(urlSegura)}" alt="${esc(alt)}" class="post-image" loading="lazy">`;
 }
 
 function fmt(fecha) {
   if (!fecha) return "";
-
   const d = fecha.toDate ? fecha.toDate() : new Date(fecha);
-
   if (Number.isNaN(d.getTime())) return "";
-
   return d.toLocaleString("es-ES", {
     dateStyle: "short",
     timeStyle: "short"
   });
 }
 
-function autor(nombre) {
+function obtenerNombreVisible() {
+  if (profile && profile.username) return profile.username;
+  return user?.displayName || user?.email || "Usuario";
+}
+
+function autorBoton(nombre, authorId) {
   const limpio = String(nombre || "Usuario").trim();
   const inicial = limpio.charAt(0).toUpperCase() || "U";
+  const param = authorId ? `autor-${encodeURIComponent(authorId)}` : `autor-nombre-${encodeURIComponent(limpio)}`;
 
   return `
-    <span class="author-avatar">${esc(inicial)}</span>
-    <span class="author-name">${esc(limpio)}</span>
+    <button type="button" class="author-link" data-author-hash="${param}" title="Ver temas de ${esc(limpio)}">
+      <span class="author-avatar">${esc(inicial)}</span>
+      <span class="author-name">${esc(limpio)}</span>
+    </button>
   `;
 }
 
@@ -766,7 +885,9 @@ function errText(error) {
     "auth/unauthorized-domain": "Este dominio no está autorizado en Firebase Authentication.",
     "auth/network-request-failed": "No se ha podido conectar. Comprueba tu conexión a Internet.",
     "auth/too-many-requests": "Ha habido demasiados intentos. Espera un poco y vuelve a probar.",
-    "permission-denied": "No tienes permiso para realizar esta acción."
+    "permission-denied": "No tienes permiso para realizar esta acción.",
+    "storage/unauthorized": "No tienes permiso para subir esta imagen.",
+    "storage/canceled": "La subida de la imagen se ha cancelado."
   };
 
   return errores[error.code] || error.message || "Ha ocurrido un error inesperado.";
@@ -777,12 +898,34 @@ function mostrarError(elemento, error) {
   if (destino) destino.innerHTML = `<p class="err">${esc(errText(error))}</p>`;
 }
 
+function validarArchivoImagen(file) {
+  if (!file) return null;
+  const permitidos = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+  if (!permitidos.includes(file.type)) {
+    throw new Error("Solo se admiten imágenes JPG, PNG, WEBP o GIF.");
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    throw new Error("La imagen no puede superar los 3 MB.");
+  }
+  return file;
+}
+
+async function subirImagen(file, carpeta) {
+  validarArchivoImagen(file);
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  const ruta = `${carpeta}/${user.uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const ref = storageRef(storage, ruta);
+  await uploadBytes(ref, file, { contentType: file.type });
+  return await getDownloadURL(ref);
+}
+
 /* -------------------------
-   SESIÓN Y AUTENTICACIÓN
+   SESIÓN, PERFIL Y NOMBRE DE USUARIO
 -------------------------- */
 
 onAuthStateChanged(auth, async currentUser => {
   user = currentUser;
+  profile = null;
   isMod = false;
 
   if (user) {
@@ -791,13 +934,18 @@ onAuthStateChanged(auth, async currentUser => {
       const snap = await getDoc(ref);
 
       if (snap.exists()) {
-        isMod = snap.data().role === "mod";
+        profile = snap.data();
+        isMod = profile.role === "mod";
       } else {
         await setDoc(ref, {
           role: "user",
+          username: "",
+          usernameLower: "",
           name: user.displayName || user.email || "Usuario",
           createdAt: serverTimestamp()
         });
+        const fresh = await getDoc(ref);
+        profile = fresh.exists() ? fresh.data() : { role: "user", username: "" };
       }
     } catch (error) {
       console.error("Error comprobando el usuario:", error);
@@ -808,25 +956,104 @@ onAuthStateChanged(auth, async currentUser => {
   route();
 });
 
+function necesitaUsername() {
+  return Boolean(user && user.emailVerified && (!profile || !profile.username || !profile.username.trim()));
+}
+
 function renderSession() {
   const contenedor = $("#session");
 
   if (!user) {
-    contenedor.innerHTML = `
-      <span class="session-name">Modo lectura</span>
-    `;
+    contenedor.innerHTML = `<span class="session-name">Modo lectura</span>`;
     return;
   }
 
-  const nombre = user.displayName || user.email || "Usuario";
+  const nombre = obtenerNombreVisible();
 
   contenedor.innerHTML = `
-    <span class="session-name">${esc(nombre)}</span>
+    <span class="session-name">@${esc(nombre)}</span>
     <button class="sec" id="logout">Salir</button>
   `;
 
   $("#logout").onclick = async () => {
     await signOut(auth);
+  };
+}
+
+function usernameBox() {
+  const sugerencia = (user?.displayName || user?.email?.split("@")[0] || "")
+    .replace(/[^a-zA-Z0-9._-]/g, "")
+    .slice(0, 20);
+
+  return `
+    <div class="card">
+      <h2>Elige tu nombre de usuario</h2>
+      <p class="auth-intro">
+        Antes de publicar o responder en el foro, elige cómo quieres que te vean los vecinos.
+        Al pulsar sobre tu nombre se mostrarán todos los temas que crees.
+      </p>
+
+      <div id="usernameError"></div>
+
+      <label for="usernameInput">Nombre de usuario</label>
+      <input id="usernameInput" maxlength="24" value="${esc(sugerencia)}" placeholder="Ej. vecina_sanrafael">
+      <p class="hint">Entre 3 y 24 caracteres: letras, números, punto, guion o guion bajo.</p>
+
+      <div class="row" style="margin-top:10px">
+        <button id="saveUsername">Guardar nombre de usuario</button>
+      </div>
+    </div>
+  `;
+}
+
+function bindUsername() {
+  const btn = $("#saveUsername");
+  if (!btn) return;
+
+  btn.onclick = async () => {
+    const raw = $("#usernameInput").value.trim();
+    const errorEl = $("#usernameError");
+
+    if (!/^[a-zA-Z0-9._-]{3,24}$/.test(raw)) {
+      errorEl.innerHTML = '<p class="err">Usa entre 3 y 24 caracteres válidos (letras, números, ., _, -).</p>';
+      return;
+    }
+
+    const lower = raw.toLowerCase();
+    btn.disabled = true;
+    btn.textContent = "Guardando…";
+
+    try {
+      const unameDoc = await getDoc(doc(db, "usernames", lower));
+      if (unameDoc.exists() && unameDoc.data().uid !== user.uid) {
+        errorEl.innerHTML = '<p class="err">Ese nombre de usuario ya está en uso. Prueba con otro.</p>';
+        btn.disabled = false;
+        btn.textContent = "Guardar nombre de usuario";
+        return;
+      }
+
+      await setDoc(doc(db, "usernames", lower), {
+        uid: user.uid,
+        username: raw
+      });
+
+      await setDoc(doc(db, "users", user.uid), {
+        role: profile?.role || "user",
+        username: raw,
+        usernameLower: lower,
+        name: user.displayName || user.email || raw,
+        createdAt: profile?.createdAt || serverTimestamp(),
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      profile = { ...(profile || {}), username: raw, usernameLower: lower };
+      renderSession();
+      route();
+    } catch (error) {
+      mostrarError("#usernameError", error);
+      btn.disabled = false;
+      btn.textContent = "Guardar nombre de usuario";
+    }
   };
 }
 
@@ -837,7 +1064,7 @@ function authBox() {
 
       <p class="auth-intro">
         Puedes leer los temas sin registrarte. Para publicar o responder,
-        inicia sesión con tu cuenta.
+        inicia sesión con Google, Facebook o correo electrónico.
       </p>
 
       <div class="auth-buttons">
@@ -890,13 +1117,11 @@ function bindAuth() {
     facebook.onclick = () => ejecutarAuth(() => {
       const provider = new FacebookAuthProvider();
       provider.addScope("email");
-
       return signInWithPopup(auth, provider);
     });
   }
 
   const login = $("#login");
-
   if (login) {
     login.onclick = () => ejecutarAuth(() =>
       signInWithEmailAndPassword(
@@ -908,7 +1133,6 @@ function bindAuth() {
   }
 
   const signup = $("#signup");
-
   if (signup) {
     signup.onclick = async () => {
       const correo = $("#email").value.trim();
@@ -921,17 +1145,10 @@ function bindAuth() {
       }
 
       try {
-        const credencial = await createUserWithEmailAndPassword(
-          auth,
-          correo,
-          password
-        );
-
+        const credencial = await createUserWithEmailAndPassword(auth, correo, password);
         await sendEmailVerification(credencial.user);
-
         $("#authError").innerHTML =
           '<p class="msg">Cuenta creada. Te hemos enviado un correo para verificarla.</p>';
-
       } catch (error) {
         mostrarError("#authError", error);
       }
@@ -939,7 +1156,6 @@ function bindAuth() {
   }
 
   const reset = $("#reset");
-
   if (reset) {
     reset.onclick = async () => {
       const correo = $("#email").value.trim();
@@ -952,10 +1168,8 @@ function bindAuth() {
 
       try {
         await sendPasswordResetEmail(auth, correo);
-
         $("#authError").innerHTML =
           '<p class="msg">Te hemos enviado un correo para restablecer la contraseña.</p>';
-
       } catch (error) {
         mostrarError("#authError", error);
       }
@@ -1003,10 +1217,8 @@ function bindVerify() {
     send.onclick = async () => {
       try {
         await sendEmailVerification(user);
-
         $("#verifyError").innerHTML =
           '<p class="msg">Correo de verificación enviado.</p>';
-
       } catch (error) {
         mostrarError("#verifyError", error);
       }
@@ -1018,10 +1230,8 @@ function bindVerify() {
       try {
         await user.reload();
         user = auth.currentUser;
-
         renderSession();
         route();
-
       } catch (error) {
         mostrarError("#verifyError", error);
       }
@@ -1037,13 +1247,25 @@ function route() {
   const hash = location.hash || "";
 
   if (hash.startsWith("#hilo-")) {
-    viewThread(hash.replace("#hilo-", ""));
+    viewThread(decodeURIComponent(hash.replace("#hilo-", "")));
+  } else if (hash.startsWith("#autor-")) {
+    viewAuthor(decodeURIComponent(hash.replace("#autor-", "")));
   } else {
     viewList();
   }
 }
 
 window.addEventListener("hashchange", route);
+
+function activarEnlacesAutor(contenedor = document) {
+  contenedor.querySelectorAll("[data-author-hash]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.preventDefault();
+      e.stopPropagation();
+      location.hash = `#${btn.dataset.authorHash}`;
+    });
+  });
+}
 
 /* -------------------------
    LISTADO DE TEMAS
@@ -1055,12 +1277,13 @@ async function viewList() {
   app.innerHTML = `
     ${!user ? loginPlegado() : ""}
     ${user && !user.emailVerified ? verifyBox() : ""}
+    ${necesitaUsername() ? usernameBox() : ""}
     <div id="listContent">
       <div class="card">
         <h2>El foro vecinal</h2>
         <p style="font-size:14px;color:var(--muted);line-height:1.6">
-          Un espacio para compartir información, resolver dudas y hablar
-          de lo que ocurre en nuestros pueblos.
+          Un espacio para compartir información, resolver dudas y hablar de lo que ocurre en
+          El Espinar, San Rafael, Los Ángeles de San Rafael, La Estación y Gudillos.
         </p>
       </div>
     </div>
@@ -1068,8 +1291,9 @@ async function viewList() {
 
   if (!user) bindAuth();
   if (user && !user.emailVerified) bindVerify();
+  if (necesitaUsername()) bindUsername();
 
-  const puedeEscribir = user && user.emailVerified;
+  const puedeEscribir = user && user.emailVerified && !necesitaUsername();
 
   if (puedeEscribir) {
     $("#listContent").insertAdjacentHTML("afterbegin", `
@@ -1083,15 +1307,29 @@ async function viewList() {
 
         <label for="newBody">Mensaje</label>
         <textarea id="newBody" maxlength="5000" rows="5"
-          placeholder="Escribe aquí tu mensaje..."></textarea>
+          placeholder="Escribe aquí tu mensaje (puedes incluir enlaces https://...)"></textarea>
 
-        <label for="newNucleo">Localidad</label>
-        <select id="newNucleo">
-          <option value="espinar">El Espinar</option>
-          <option value="sanrafael">San Rafael</option>
-          <option value="estacion">La Estación</option>
-          <option value="lasr">Los Ángeles de San Rafael</option>
-        </select>
+        <label for="newLink">Enlace externo (opcional)</label>
+        <input id="newLink" type="url" placeholder="https://...">
+
+        <label for="newImage">Adjuntar imagen (obligatoria al crear tema, máx. 3 MB)</label>
+        <input id="newImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required>
+
+        <fieldset>
+          <legend>Núcleos a los que afecta (selecciona uno o varios, o todos)</legend>
+          <div class="row" style="margin-bottom:6px">
+            <button type="button" class="sec" id="selectAllNucleos">Todos los núcleos</button>
+            <button type="button" class="link" id="clearNucleos">Limpiar selección</button>
+          </div>
+          <div class="checks" id="newNucleosChecks">
+            ${Object.entries(NUCLEOS).map(([key, value]) => `
+              <label>
+                <input type="checkbox" name="nucleoTema" value="${key}">
+                <span>${esc(value)}</span>
+              </label>
+            `).join("")}
+          </div>
+        </fieldset>
 
         <label for="newCat">Categoría</label>
         <select id="newCat">
@@ -1106,6 +1344,12 @@ async function viewList() {
       </details>
     `);
 
+    $("#selectAllNucleos").onclick = () => {
+      document.querySelectorAll('input[name="nucleoTema"]').forEach(cb => { cb.checked = true; });
+    };
+    $("#clearNucleos").onclick = () => {
+      document.querySelectorAll('input[name="nucleoTema"]').forEach(cb => { cb.checked = false; });
+    };
     $("#publishThread").onclick = publicarTema;
   }
 
@@ -1113,12 +1357,12 @@ async function viewList() {
     <div class="card">
       <h2>Explorar conversaciones</h2>
       <p class="auth-intro">
-        Filtra los temas por localidad o por categoría.
+        Ordenados por núcleo y fecha de creación (más recientes primero). Filtra por núcleo o categoría.
       </p>
 
-      <div class="filtro-t">Localidad</div>
+      <div class="filtro-t">Núcleo</div>
       <div class="chips" id="filterNucleo">
-        <button class="chip" data-value="todos" aria-pressed="true">Todas</button>
+        <button class="chip" data-value="todos" aria-pressed="true">Todos</button>
         ${Object.entries(NUCLEOS).map(([key, value]) =>
           `<button class="chip" data-value="${key}" aria-pressed="false">${esc(value)}</button>`
         ).join("")}
@@ -1142,6 +1386,12 @@ async function viewList() {
   let categoriaSeleccionada = "todos";
   let temas = [];
 
+  function timestampMs(tema) {
+    if (!tema.createdAt) return 0;
+    const d = tema.createdAt.toDate ? tema.createdAt.toDate() : new Date(tema.createdAt);
+    return Number.isNaN(d.getTime()) ? 0 : d.getTime();
+  }
+
   async function cargarTemas() {
     try {
       const consulta = query(
@@ -1152,13 +1402,11 @@ async function viewList() {
 
       const resultado = await getDocs(consulta);
 
-      temas = resultado.docs.map(documento => ({
-        id: documento.id,
-        ...documento.data()
-      }));
+      temas = resultado.docs
+        .map(documento => ({ id: documento.id, ...documento.data() }))
+        .sort((a, b) => timestampMs(b) - timestampMs(a));
 
       pintarTemas();
-
     } catch (error) {
       $("#lst").innerHTML = `
         <div class="msg">
@@ -1168,11 +1416,19 @@ async function viewList() {
     }
   }
 
+  function obtenerNucleosDeTema(tema) {
+    if (Array.isArray(tema.nucleos) && tema.nucleos.length) {
+      return tema.nucleos.filter(n => NUCLEOS[n]);
+    }
+    return tema.nucleo && NUCLEOS[tema.nucleo] ? [tema.nucleo] : ["espinar"];
+  }
+
   function pintarTemas() {
     const filtrados = temas.filter(tema => {
+      const listaNucleos = obtenerNucleosDeTema(tema);
       const coincideNucleo =
         nucleoSeleccionado === "todos" ||
-        tema.nucleo === nucleoSeleccionado;
+        listaNucleos.includes(nucleoSeleccionado);
 
       const coincideCategoria =
         categoriaSeleccionada === "todos" ||
@@ -1191,57 +1447,53 @@ async function viewList() {
       return;
     }
 
-    const grupos = {};
-
-    filtrados.forEach(tema => {
-      const nucleo = tema.nucleo || "otros";
-      const categoria = tema.categoria || "general";
-
-      if (!grupos[nucleo]) grupos[nucleo] = {};
-      if (!grupos[nucleo][categoria]) grupos[nucleo][categoria] = [];
-
-      grupos[nucleo][categoria].push(tema);
-    });
+    // Ordenar por núcleo (según ORDEN_NUCLEOS) y dentro de cada núcleo por fecha descendente
+    const nucleosAmostrar = nucleoSeleccionado === "todos"
+      ? ORDEN_NUCLEOS
+      : [nucleoSeleccionado];
 
     let html = "";
 
-    Object.entries(grupos).forEach(([nucleo, categorias]) => {
-      html += `<h2 class="grupo">${esc(nucleosDe(nucleo))}</h2>`;
+    nucleosAmostrar.forEach(nucleoKey => {
+      const temasNucleo = filtrados
+        .filter(t => obtenerNucleosDeTema(t).includes(nucleoKey))
+        .sort((a, b) => timestampMs(b) - timestampMs(a));
 
-      Object.entries(categorias).forEach(([categoria, lista]) => {
-        html += `<div class="subgrupo">${esc(catDe(categoria))}</div>`;
+      if (!temasNucleo.length) return;
 
-        lista.forEach(tema => {
-          const nombre = tema.authorName || tema.nombre || "Usuario";
-          const fecha = fmt(tema.createdAt);
-          const color = etiqueta(categoria);
+      html += `<h2 class="grupo">${esc(nucleosDe(nucleoKey))}</h2>`;
 
-          html += `
-            <a class="thread" href="#hilo-${encodeURIComponent(tema.id)}"
-               style="--c:${color}">
+      temasNucleo.forEach(tema => {
+        const nombre = tema.authorName || tema.nombre || "Usuario";
+        const fecha = fmt(tema.createdAt);
+        const color = etiqueta(tema.categoria);
+        const nucleosTexto = formatearNucleosTema(tema);
+
+        html += `
+          <div class="thread-card-wrap">
+            <a class="thread" href="#hilo-${encodeURIComponent(tema.id)}" style="--c:${color}">
               <div class="thread-meta">
-                <span class="cat" style="--c:${color}">
-                  ${esc(catDe(categoria))}
-                </span>
-                <span class="lugar">${esc(nucleosDe(nucleo))}</span>
+                <span class="cat" style="--c:${color}">${esc(catDe(tema.categoria))}</span>
+                <span class="lugar">${esc(nucleosTexto)}</span>
               </div>
 
               <strong>${esc(tema.title || "Sin título")}</strong>
 
-              <div class="thread-meta">
-                <span class="author-avatar">
-                  ${esc(nombre.trim().charAt(0).toUpperCase() || "U")}
-                </span>
-                <span class="author-name">${esc(nombre)}</span>
+              <div class="thread-meta" onclick="event.preventDefault()">
+                ${autorBoton(nombre, tema.authorId)}
                 <span class="post-date">${esc(fecha)}</span>
               </div>
             </a>
-          `;
-        });
+          </div>
+        `;
       });
     });
 
-    $("#lst").innerHTML = html;
+    $("#lst").innerHTML = html || `
+      <div class="empty-state">No hay conversaciones en esta selección todavía.</div>
+    `;
+
+    activarEnlacesAutor($("#lst"));
   }
 
   function configurarFiltros(contenedor, callback) {
@@ -1250,7 +1502,6 @@ async function viewList() {
         contenedor.querySelectorAll("button").forEach(b => {
           b.setAttribute("aria-pressed", "false");
         });
-
         boton.setAttribute("aria-pressed", "true");
         callback(boton.dataset.value);
       };
@@ -1277,44 +1528,147 @@ async function viewList() {
 async function publicarTema() {
   const titulo = $("#newTitle").value.trim();
   const cuerpo = $("#newBody").value.trim();
-  const nucleo = $("#newNucleo").value;
+  const enlaceRaw = $("#newLink").value.trim();
+  const file = $("#newImage").files[0];
   const categoria = $("#newCat").value;
+  const nucleosElegidos = Array.from(document.querySelectorAll('input[name="nucleoTema"]:checked'))
+    .map(cb => cb.value);
 
-  if (!titulo || !cuerpo) {
-    $("#newError").innerHTML =
-      '<p class="err">Escribe un título y un mensaje.</p>';
+  const errorEl = $("#newError");
+
+  if (!user || !user.emailVerified || necesitaUsername()) {
+    errorEl.innerHTML = '<p class="err">Verifica tu correo y elige un nombre de usuario para publicar.</p>';
     return;
   }
 
-  if (!user || !user.emailVerified) {
-    $("#newError").innerHTML =
-      '<p class="err">Necesitas iniciar sesión y verificar tu correo.</p>';
+  if (!titulo || !cuerpo) {
+    errorEl.innerHTML = '<p class="err">Escribe un título y un mensaje.</p>';
     return;
+  }
+
+  if (!nucleosElegidos.length) {
+    errorEl.innerHTML = '<p class="err">Selecciona al menos un núcleo (o pulsa "Todos los núcleos").</p>';
+    return;
+  }
+
+  if (!file) {
+    errorEl.innerHTML = '<p class="err">Debes adjuntar al menos una imagen para crear el tema.</p>';
+    return;
+  }
+
+  let enlaceLimpio = "";
+  if (enlaceRaw) {
+    enlaceLimpio = normalizarUrlExterna(enlaceRaw);
+    if (!enlaceLimpio) {
+      errorEl.innerHTML = '<p class="err">El enlace externo debe empezar por https:// o http://.</p>';
+      return;
+    }
   }
 
   const boton = $("#publishThread");
   boton.disabled = true;
-  boton.textContent = "Publicando…";
+  boton.textContent = "Subiendo y publicando…";
 
   try {
-    const ref = await addDoc(collection(db, "threads"), {
+    const imageUrl = await subirImagen(file, "threads");
+
+    const payload = {
       title: titulo,
       body: cuerpo,
-      nucleo,
+      nucleos: nucleosElegidos,
+      nucleo: nucleosElegidos[0],
       categoria,
+      imageUrl,
       authorId: user.uid,
-      authorName: user.displayName || user.email || "Usuario",
+      authorName: obtenerNombreVisible(),
       createdAt: serverTimestamp()
-    });
+    };
 
+    if (enlaceLimpio) {
+      payload.externalUrl = enlaceLimpio;
+    }
+
+    const ref = await addDoc(collection(db, "threads"), payload);
     location.hash = `hilo-${ref.id}`;
-
   } catch (error) {
-    $("#newError").innerHTML =
-      `<p class="err">${esc(errText(error))}</p>`;
-
+    errorEl.innerHTML = `<p class="err">${esc(errText(error))}</p>`;
     boton.disabled = false;
     boton.textContent = "Publicar tema";
+  }
+}
+
+/* -------------------------
+   TEMAS POR USUARIO
+-------------------------- */
+
+async function viewAuthor(rawParam) {
+  const app = $("#app");
+  const isByName = rawParam.startsWith("nombre-");
+  const targetValue = isByName ? rawParam.replace("nombre-", "") : rawParam;
+
+  app.innerHTML = `
+    <div class="row" style="margin-bottom:12px">
+      <button class="sec" id="backList">← Volver a los temas</button>
+    </div>
+    <div class="empty-state">Cargando temas del usuario…</div>
+  `;
+
+  $("#backList").onclick = () => { location.hash = ""; };
+
+  try {
+    const consulta = query(
+      collection(db, "threads"),
+      orderBy("createdAt", "desc"),
+      limit(200)
+    );
+    const snap = await getDocs(consulta);
+    const todos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+    const temasAutor = todos.filter(t =>
+      isByName
+        ? (t.authorName || t.nombre || "") === targetValue
+        : t.authorId === targetValue
+    );
+
+    const nombreAutor = temasAutor[0]?.authorName || temasAutor[0]?.nombre || (isByName ? targetValue : "Usuario");
+
+    app.innerHTML = `
+      <div class="row" style="margin-bottom:12px">
+        <button class="sec" id="backList">← Volver a los temas</button>
+      </div>
+
+      <div class="card">
+        <h2>Temas creados por @${esc(nombreAutor)}</h2>
+        <p class="auth-intro">Mostrando ${temasAutor.length} ${temasAutor.length === 1 ? "tema" : "temas"} publicados.</p>
+      </div>
+
+      <div id="authorThreads">
+        ${temasAutor.length ? temasAutor.map(tema => {
+          const fecha = fmt(tema.createdAt);
+          const color = etiqueta(tema.categoria);
+          return `
+            <a class="thread" href="#hilo-${encodeURIComponent(tema.id)}" style="--c:${color}">
+              <div class="thread-meta">
+                <span class="cat" style="--c:${color}">${esc(catDe(tema.categoria))}</span>
+                <span class="lugar">${esc(formatearNucleosTema(tema))}</span>
+              </div>
+              <strong>${esc(tema.title || "Sin título")}</strong>
+              <div class="thread-meta">
+                <span class="post-date">${esc(fecha)}</span>
+              </div>
+            </a>
+          `;
+        }).join("") : `
+          <div class="empty-state">Este usuario aún no ha creado temas.</div>
+        `}
+      </div>
+    `;
+
+    $("#backList").onclick = () => { location.hash = ""; };
+  } catch (error) {
+    app.innerHTML = `
+      <div class="msg">No se han podido cargar los temas del usuario. ${esc(errText(error))}</div>
+    `;
   }
 }
 
@@ -1332,9 +1686,7 @@ async function viewThread(id) {
     <div class="empty-state">Cargando conversación…</div>
   `;
 
-  $("#backList").onclick = () => {
-    location.hash = "";
-  };
+  $("#backList").onclick = () => { location.hash = ""; };
 
   try {
     const ref = doc(db, "threads", id);
@@ -1342,11 +1694,10 @@ async function viewThread(id) {
 
     if (!snap.exists()) {
       app.innerHTML = `
-        <div class="msg">
-          Esta conversación no existe o ha sido eliminada.
-        </div>
-        <button class="sec" onclick="location.hash=''">Volver a los temas</button>
+        <div class="msg">Esta conversación no existe o ha sido eliminada.</div>
+        <button class="sec" id="backMissing">Volver a los temas</button>
       `;
+      $("#backMissing").onclick = () => { location.hash = ""; };
       return;
     }
 
@@ -1358,7 +1709,6 @@ async function viewThread(id) {
     );
 
     const postsSnap = await getDocs(postsQuery);
-
     const posts = postsSnap.docs.map(documento => ({
       id: documento.id,
       ...documento.data()
@@ -1366,6 +1716,7 @@ async function viewThread(id) {
 
     const nombre = tema.authorName || tema.nombre || "Usuario";
     const color = etiqueta(tema.categoria);
+    const puedeResponder = user && user.emailVerified && !necesitaUsername();
 
     app.innerHTML = `
       <div class="row" style="margin-bottom:12px">
@@ -1374,20 +1725,20 @@ async function viewThread(id) {
 
       <article class="card thread-original" style="--c:${color}">
         <div class="thread-meta">
-          <span class="cat" style="--c:${color}">
-            ${esc(catDe(tema.categoria))}
-          </span>
-          <span class="lugar">${esc(nucleosDe(tema.nucleo))}</span>
+          <span class="cat" style="--c:${color}">${esc(catDe(tema.categoria))}</span>
+          <span class="lugar">${esc(formatearNucleosTema(tema))}</span>
         </div>
 
         <h2>${esc(tema.title || "Sin título")}</h2>
 
         <div class="author-row">
-          ${autor(nombre)}
+          ${autorBoton(nombre, tema.authorId)}
           <span class="post-date">${esc(fmt(tema.createdAt))}</span>
         </div>
 
         <div class="body">${textoConEnlaces(tema.body || "")}</div>
+        ${renderEnlaceExterno(tema.externalUrl)}
+        ${renderImagen(tema.imageUrl || tema.image, tema.title || "Imagen del tema")}
 
         <div class="thread-actions">
           <button class="link" id="reportThread">Denunciar tema</button>
@@ -1397,28 +1748,24 @@ async function viewThread(id) {
         </div>
       </article>
 
-      <h3 class="reply-heading">
-        Respuestas (${posts.length})
-      </h3>
+      <h3 class="reply-heading">Respuestas (${posts.length})</h3>
 
       <div id="posts">
         ${posts.length ? posts.map(post => {
           const autorPost = post.authorName || post.nombre || "Usuario";
-
           return `
             <article class="post-card">
               <div class="author-row">
-                ${autor(autorPost)}
+                ${autorBoton(autorPost, post.authorId)}
                 <span class="post-date">${esc(fmt(post.createdAt))}</span>
               </div>
 
               <div class="body">${textoConEnlaces(post.body || "")}</div>
+              ${renderEnlaceExterno(post.externalUrl)}
+              ${renderImagen(post.imageUrl || post.image, "Imagen de respuesta")}
 
               <div class="thread-actions">
-                <button class="link reportPost" data-id="${esc(post.id)}">
-                  Denunciar
-                </button>
-
+                <button class="link reportPost" data-id="${esc(post.id)}">Denunciar</button>
                 ${user && (isMod || user.uid === post.authorId)
                   ? `<button class="link deletePost" data-id="${esc(post.id)}">Eliminar</button>`
                   : ""}
@@ -1426,9 +1773,7 @@ async function viewThread(id) {
             </article>
           `;
         }).join("") : `
-          <div class="empty-state">
-            Todavía no hay respuestas. ¡Anímate a participar!
-          </div>
+          <div class="empty-state">Todavía no hay respuestas. ¡Anímate a participar!</div>
         `}
       </div>
 
@@ -1436,67 +1781,58 @@ async function viewThread(id) {
         ${loginPlegado()}
       ` : !user.emailVerified ? `
         ${verifyBox()}
+      ` : necesitaUsername() ? `
+        ${usernameBox()}
       ` : `
         <div class="card reply-form">
           <h2>Escribe una respuesta</h2>
           <div id="replyError"></div>
 
+          <label for="replyBody">Respuesta</label>
           <textarea id="replyBody" maxlength="3000" rows="4"
-            placeholder="Escribe tu respuesta..."></textarea>
+            placeholder="Escribe tu respuesta (puedes incluir enlaces https://...)"></textarea>
 
-          <div class="row">
+          <label for="replyLink">Enlace externo (opcional)</label>
+          <input id="replyLink" type="url" placeholder="https://...">
+
+          <label for="replyImage">Adjuntar imagen (obligatoria en respuestas, máx. 3 MB)</label>
+          <input id="replyImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required>
+
+          <div class="row" style="margin-top:8px">
             <button id="sendReply">Publicar respuesta</button>
           </div>
         </div>
       `}
     `;
 
-    $("#backList").onclick = () => {
-      location.hash = "";
-    };
+    $("#backList").onclick = () => { location.hash = ""; };
+    activarEnlacesAutor(app);
 
     if (!user) bindAuth();
     if (user && !user.emailVerified) bindVerify();
+    if (user && user.emailVerified && necesitaUsername()) bindUsername();
 
-    const sendReply = $("#sendReply");
-
-    if (sendReply) {
-      sendReply.onclick = () => publicarRespuesta(id);
+    if (puedeResponder && $("#sendReply")) {
+      $("#sendReply").onclick = () => publicarRespuesta(id);
     }
 
-    $("#reportThread").onclick = () => denunciar(
-      "thread",
-      id,
-      id
-    );
+    $("#reportThread").onclick = () => denunciar("thread", id, id);
 
     const deleteThread = $("#deleteThread");
-
     if (deleteThread) {
       deleteThread.onclick = () => eliminarTema(id);
     }
 
     document.querySelectorAll(".reportPost").forEach(boton => {
-      boton.onclick = () => denunciar(
-        "post",
-        boton.dataset.id,
-        id
-      );
+      boton.onclick = () => denunciar("post", boton.dataset.id, id);
     });
 
     document.querySelectorAll(".deletePost").forEach(boton => {
-      boton.onclick = () => eliminarRespuesta(
-        id,
-        boton.dataset.id
-      );
+      boton.onclick = () => eliminarRespuesta(id, boton.dataset.id);
     });
-
   } catch (error) {
     app.innerHTML = `
-      <div class="msg">
-        No se ha podido cargar la conversación.
-        ${esc(errText(error))}
-      </div>
+      <div class="msg">No se ha podido cargar la conversación. ${esc(errText(error))}</div>
     `;
   }
 }
@@ -1507,47 +1843,64 @@ async function viewThread(id) {
 
 async function publicarRespuesta(threadId) {
   const cuerpo = $("#replyBody").value.trim();
+  const enlaceRaw = $("#replyLink").value.trim();
+  const file = $("#replyImage").files[0];
+  const errorEl = $("#replyError");
 
-  if (!cuerpo) {
-    $("#replyError").innerHTML =
-      '<p class="err">Escribe algo antes de publicar.</p>';
+  if (!user || !user.emailVerified || necesitaUsername()) {
+    errorEl.innerHTML = '<p class="err">Verifica tu correo y elige un nombre de usuario para responder.</p>';
     return;
   }
 
-  if (!user || !user.emailVerified) {
-    $("#replyError").innerHTML =
-      '<p class="err">Necesitas verificar tu correo para responder.</p>';
+  if (!cuerpo) {
+    errorEl.innerHTML = '<p class="err">Escribe algo antes de publicar.</p>';
     return;
+  }
+
+  if (!file) {
+    errorEl.innerHTML = '<p class="err">Debes adjuntar al menos una imagen en tu respuesta.</p>';
+    return;
+  }
+
+  let enlaceLimpio = "";
+  if (enlaceRaw) {
+    enlaceLimpio = normalizarUrlExterna(enlaceRaw);
+    if (!enlaceLimpio) {
+      errorEl.innerHTML = '<p class="err">El enlace externo debe empezar por https:// o http://.</p>';
+      return;
+    }
   }
 
   const boton = $("#sendReply");
   boton.disabled = true;
-  boton.textContent = "Publicando…";
+  boton.textContent = "Subiendo y publicando…";
 
   try {
-    await addDoc(
-      collection(db, "threads", threadId, "posts"),
-      {
-        body: cuerpo,
-        authorId: user.uid,
-        authorName: user.displayName || user.email || "Usuario",
-        createdAt: serverTimestamp()
-      }
-    );
+    const imageUrl = await subirImagen(file, `threads/${threadId}/posts`);
 
+    const payload = {
+      body: cuerpo,
+      imageUrl,
+      authorId: user.uid,
+      authorName: obtenerNombreVisible(),
+      createdAt: serverTimestamp()
+    };
+
+    if (enlaceLimpio) {
+      payload.externalUrl = enlaceLimpio;
+    }
+
+    await addDoc(collection(db, "threads", threadId, "posts"), payload);
     await viewThread(threadId);
-
   } catch (error) {
-    $("#replyError").innerHTML =
-      `<p class="err">${esc(errText(error))}</p>`;
-
+    errorEl.innerHTML = `<p class="err">${esc(errText(error))}</p>`;
     boton.disabled = false;
     boton.textContent = "Publicar respuesta";
   }
 }
 
 /* -------------------------
-   DENUNCIAS
+   DENUNCIAS Y ELIMINACIÓN
 -------------------------- */
 
 async function denunciar(tipo, elementoId, threadId) {
@@ -1556,10 +1909,7 @@ async function denunciar(tipo, elementoId, threadId) {
     return;
   }
 
-  const motivo = prompt(
-    "Indica brevemente el motivo de la denuncia:"
-  );
-
+  const motivo = prompt("Indica brevemente el motivo de la denuncia:");
   if (!motivo || !motivo.trim()) return;
 
   try {
@@ -1572,27 +1922,19 @@ async function denunciar(tipo, elementoId, threadId) {
       createdAt: serverTimestamp(),
       status: "pending"
     });
-
     alert("Gracias. Hemos recibido tu denuncia.");
-
   } catch (error) {
     alert("No se ha podido enviar la denuncia: " + errText(error));
   }
 }
 
-/* -------------------------
-   ELIMINAR CONTENIDO
--------------------------- */
-
 async function eliminarTema(id) {
   if (!user) return;
-
   if (!confirm("¿Seguro que quieres eliminar este tema?")) return;
 
   try {
     await deleteDoc(doc(db, "threads", id));
     location.hash = "";
-
   } catch (error) {
     alert("No se ha podido eliminar el tema: " + errText(error));
   }
@@ -1600,16 +1942,11 @@ async function eliminarTema(id) {
 
 async function eliminarRespuesta(threadId, postId) {
   if (!user) return;
-
   if (!confirm("¿Seguro que quieres eliminar esta respuesta?")) return;
 
   try {
-    await deleteDoc(
-      doc(db, "threads", threadId, "posts", postId)
-    );
-
+    await deleteDoc(doc(db, "threads", threadId, "posts", postId));
     await viewThread(threadId);
-
   } catch (error) {
     alert("No se ha podido eliminar la respuesta: " + errText(error));
   }
@@ -1621,7 +1958,6 @@ async function eliminarRespuesta(threadId, postId) {
 
 renderSession();
 route();
-
 </script>
 </body>
 </html>
