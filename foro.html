@@ -1563,7 +1563,7 @@ async function denunciar(tipo, elementoId, threadId) {
   try {
     await addDoc(collection(db, "reports"), {
       type: tipo,
-      elementId,
+      elementId: elementoId,
       threadId,
       reason: motivo.trim(),
       reporterId: user.uid,
@@ -1622,7 +1622,7 @@ route();
 
 </script>
 
-  <!-- MEJORAS DEL FORO: pegar todo este bloque justo antes de </body> -->
+ <!-- MEJORAS DEL FORO: pegar todo este bloque justo antes de </body> -->
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--green:#1565d8;--green-dark:#0b3d86;--ink:#14233b;--muted:#4d5d78;--paper:#e6f0fd;--card:#fff;--line:#c9dcf5;--shadow:0 6px 18px rgba(11,61,134,.13)}
@@ -1666,14 +1666,26 @@ a.thread strong{font-size:21px}
 .footer{background:#08306b;color:#fff}
 .footer a{color:#9fdcff}
 [hidden]{display:none!important}
+.pueblo{display:flex;gap:10px;align-items:center;font-size:17px}
+.pueblo input{width:24px;height:24px}
+.foto{display:block;max-width:100%;border-radius:14px;margin-top:12px;white-space:normal}
 .sin-nombre #publishThread,.sin-nombre #sendReply{display:none}
 </style>
 <script type="module">
 import { getAuth, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getFirestore, collection, query, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, query, orderBy, limit, getDocs, doc, getDoc, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-const textos = {};
+const textos = {}, datos = {};
+const PUEBLOS = { espinar: "El Espinar", sanrafael: "San Rafael", estacion: "La Estación", lasr: "Los Ángeles de San Rafael" };
+const elegidos = new Set();
+const pueblosDe = t => t.nucleos || [t.nucleo];
+
+function ponLugar(caja, tema) {
+  const el = caja.querySelector(".lugar");
+  const texto = pueblosDe(tema).map(n => PUEBLOS[n] || n).join(", ");
+  if (el && el.textContent !== texto) el.textContent = texto;
+}
 const limpia = t => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 let busqueda = "";
 
@@ -1685,7 +1697,10 @@ function filtrar() {
   temas.forEach(t => {
     const id = decodeURIComponent(t.getAttribute("href").replace("#hilo-", ""));
     const donde = limpia(t.textContent + " " + (textos[id] || ""));
-    t.hidden = !palabras.every(p => donde.includes(p));
+    const tema = datos[id];
+    if (tema) ponLugar(t, tema);
+    const enPueblo = !elegidos.size || !tema || pueblosDe(tema).some(n => elegidos.has(n));
+    t.hidden = !enPueblo || !palabras.every(p => donde.includes(p));
   });
   // Oculta los encabezados que se quedan sin temas
   lista.querySelectorAll(".grupo,.subgrupo").forEach(h => {
@@ -1697,7 +1712,7 @@ function filtrar() {
     h.hidden = !hay;
   });
   const aviso = document.querySelector("#sinResultados");
-  if (aviso) aviso.hidden = !(palabras.length && temas.length && temas.every(t => t.hidden));
+  if (aviso) aviso.hidden = !((palabras.length || elegidos.size) && temas.length && temas.every(t => t.hidden));
 }
 
 // Pedir el nombre, para que nunca se publique el correo
@@ -1763,17 +1778,103 @@ function preparar() {
     vieja.replaceWith(caja);
     caja.insertAdjacentHTML("afterend", '<div id="sinResultados" class="empty-state" hidden>No hay temas con esa búsqueda. Prueba con otra palabra.</div>');
     busqueda = "";
+    elegidos.clear();
     caja.querySelector("#buscar").oninput = e => { busqueda = e.target.value; filtrar(); };
     cargarTextos();
   }
+  const boton = document.querySelector("#publishThread");
+  if (boton && !document.querySelector("#newFoto")) {
+    const select = document.querySelector("#newNucleo");
+    select.hidden = true;
+    document.querySelector('label[for="newNucleo"]').textContent = "¿Para qué pueblos? Puedes marcar varios";
+    select.insertAdjacentHTML("afterend", Object.entries(PUEBLOS).map(([k, v]) =>
+      `<label class="pueblo"><input type="checkbox" name="pueblo" value="${k}">${v}</label>`).join(""));
+    boton.parentElement.insertAdjacentHTML("beforebegin",
+      '<p class="auth-intro">Para poner un enlace, pégalo dentro del mensaje.</p><label for="newFoto">Foto (opcional)</label><input id="newFoto" type="file" accept="image/*">');
+  }
+  verTema();
   filtrar();
 }
+
+// Foto y pueblos dentro de un tema abierto
+async function verTema() {
+  const caja = document.querySelector(".thread-original");
+  if (!caja || caja.dataset.visto) return;
+  caja.dataset.visto = "1";
+  const snap = await getDoc(doc(getFirestore(getApp()), "threads", location.hash.replace("#hilo-", "")));
+  if (!snap.exists()) return;
+  const tema = snap.data();
+  ponLugar(caja, tema);
+  if (tema.image?.startsWith("data:image/jpeg")) {
+    const img = new Image();
+    img.src = tema.image;
+    img.alt = "Foto del tema";
+    img.className = "foto";
+    caja.querySelector(".body").after(img);
+  }
+}
+
+// Reduce la foto para que quepa en la base de datos
+async function reducir(archivo) {
+  const foto = await createImageBitmap(archivo);
+  let lado = 1200, salida;
+  do {
+    const escala = Math.min(1, lado / Math.max(foto.width, foto.height));
+    const lienzo = document.createElement("canvas");
+    lienzo.width = foto.width * escala;
+    lienzo.height = foto.height * escala;
+    lienzo.getContext("2d").drawImage(foto, 0, 0, lienzo.width, lienzo.height);
+    salida = lienzo.toDataURL("image/jpeg", 0.7);
+    lado *= 0.8;
+  } while (salida.length > 250000);
+  return salida;
+}
+
+async function publicar(boton) {
+  const titulo = document.querySelector("#newTitle").value.trim();
+  const cuerpo = document.querySelector("#newBody").value.trim().replace(/(^|\s)www\./g, "$1https://www.");
+  const nucleos = [...document.querySelectorAll('[name="pueblo"]:checked')].map(c => c.value);
+  if (!titulo || !cuerpo || !nucleos.length) return alert("Falta el título, el mensaje o marcar algún pueblo.");
+  boton.disabled = true;
+  boton.textContent = "Publicando…";
+  try {
+    await auth.currentUser.reload();
+    await auth.currentUser.getIdToken(true);
+    const u = auth.currentUser;
+    const tema = { title: titulo, body: cuerpo, nucleo: nucleos[0], nucleos,
+      categoria: document.querySelector("#newCat").value,
+      authorId: u.uid, authorName: u.displayName || "Vecino", createdAt: serverTimestamp() };
+    const archivo = document.querySelector("#newFoto").files[0];
+    if (archivo) tema.image = await reducir(archivo);
+    const ref = await addDoc(collection(getFirestore(getApp()), "threads"), tema);
+    location.hash = `hilo-${ref.id}`;
+  } catch (error) {
+    alert("No se ha podido publicar: " + (error.code || error.message));
+    boton.disabled = false;
+    boton.textContent = "Publicar tema";
+  }
+}
+
+// Sustituye al publicar y al filtro de pueblos originales
+document.addEventListener("click", e => {
+  const publica = e.target.closest("#publishThread");
+  const chip = e.target.closest("#filterNucleo button");
+  if (!publica && !chip) return;
+  e.stopPropagation();
+  if (publica) return publicar(publica);
+  const valor = chip.dataset.value;
+  if (valor === "todos") elegidos.clear();
+  else if (!elegidos.delete(valor)) elegidos.add(valor);
+  document.querySelectorAll("#filterNucleo button").forEach(b =>
+    b.setAttribute("aria-pressed", String(b.dataset.value === "todos" ? !elegidos.size : elegidos.has(b.dataset.value))));
+  filtrar();
+}, true);
 
 // Para buscar también dentro del mensaje de cada tema
 async function cargarTextos() {
   try {
     const r = await getDocs(query(collection(getFirestore(getApp()), "threads"), orderBy("createdAt", "desc"), limit(200)));
-    r.forEach(d => textos[d.id] = d.data().body);
+    r.forEach(d => { datos[d.id] = d.data(); textos[d.id] = d.data().body; });
     filtrar();
   } catch (error) {
     console.error(error);
