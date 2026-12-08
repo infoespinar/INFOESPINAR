@@ -713,13 +713,6 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-import {
-  getStorage,
-  ref as storageRef,
-  uploadBytes,
-  getDownloadURL
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
-
 const appFirebase = initializeApp({
   apiKey: "AIzaSyBt_zuFyG2Qy3wgULzBzLeeiJLRVjh_zW8",
   authDomain: "infoespinar.firebaseapp.com",
@@ -731,15 +724,15 @@ const appFirebase = initializeApp({
 
 const auth = getAuth(appFirebase);
 const db = getFirestore(appFirebase);
-const storage = getStorage(appFirebase);
+
+const IMGBB_API_KEY = "889d9ccbbcd91efdb92e1cdaee18b11d";
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024; // 3 MB
 
 const $ = selector => document.querySelector(selector);
 
 let user = null;
 let profile = null;
 let isMod = false;
-
-const MAX_IMAGE_BYTES = 3 * 1024 * 1024; // 3 MB
 
 const CATS = {
   general: "General",
@@ -839,7 +832,9 @@ function renderEnlaceExterno(url) {
 }
 
 function renderImagen(url, alt = "Imagen adjunta") {
-  const urlSegura = normalizarUrlExterna(url);
+  const limpia = String(url || "").trim();
+  if (!limpia) return "";
+  const urlSegura = normalizarUrlExterna(limpia) || (/^data:image\/(jpeg|png|webp|gif);base64,/.test(limpia) ? limpia : "");
   if (!urlSegura) return "";
   return `<img src="${esc(urlSegura)}" alt="${esc(alt)}" class="post-image" loading="lazy">`;
 }
@@ -885,9 +880,7 @@ function errText(error) {
     "auth/unauthorized-domain": "Este dominio no está autorizado en Firebase Authentication.",
     "auth/network-request-failed": "No se ha podido conectar. Comprueba tu conexión a Internet.",
     "auth/too-many-requests": "Ha habido demasiados intentos. Espera un poco y vuelve a probar.",
-    "permission-denied": "No tienes permiso para realizar esta acción.",
-    "storage/unauthorized": "No tienes permiso para subir esta imagen.",
-    "storage/canceled": "La subida de la imagen se ha cancelado."
+    "permission-denied": "No tienes permiso para realizar esta acción."
   };
 
   return errores[error.code] || error.message || "Ha ocurrido un error inesperado.";
@@ -910,13 +903,24 @@ function validarArchivoImagen(file) {
   return file;
 }
 
-async function subirImagen(file, carpeta) {
+async function subirImagen(file) {
   validarArchivoImagen(file);
-  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-  const ruta = `${carpeta}/${user.uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const ref = storageRef(storage, ruta);
-  await uploadBytes(ref, file, { contentType: file.type });
-  return await getDownloadURL(ref);
+
+  const formData = new FormData();
+  formData.append("key", IMGBB_API_KEY);
+  formData.append("image", file);
+
+  const respuesta = await fetch("https://api.imgbb.com/1/upload", {
+    method: "POST",
+    body: formData
+  });
+
+  const datos = await respuesta.json();
+  if (!respuesta.ok || !datos.success || !datos.data?.url) {
+    throw new Error(datos.error?.message || "No se ha podido subir la imagen.");
+  }
+
+  return datos.data.url;
 }
 
 /* -------------------------
@@ -1312,8 +1316,8 @@ async function viewList() {
         <label for="newLink">Enlace externo (opcional)</label>
         <input id="newLink" type="url" placeholder="https://...">
 
-        <label for="newImage">Adjuntar imagen (obligatoria al crear tema, máx. 3 MB)</label>
-        <input id="newImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required>
+        <label for="newImage">Adjuntar imagen (opcional, máx. 3 MB)</label>
+        <input id="newImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
 
         <fieldset>
           <legend>Núcleos a los que afecta (selecciona uno o varios, o todos)</legend>
@@ -1447,7 +1451,6 @@ async function viewList() {
       return;
     }
 
-    // Ordenar por núcleo (según ORDEN_NUCLEOS) y dentro de cada núcleo por fecha descendente
     const nucleosAmostrar = nucleoSeleccionado === "todos"
       ? ORDEN_NUCLEOS
       : [nucleoSeleccionado];
@@ -1551,11 +1554,6 @@ async function publicarTema() {
     return;
   }
 
-  if (!file) {
-    errorEl.innerHTML = '<p class="err">Debes adjuntar al menos una imagen para crear el tema.</p>';
-    return;
-  }
-
   let enlaceLimpio = "";
   if (enlaceRaw) {
     enlaceLimpio = normalizarUrlExterna(enlaceRaw);
@@ -1567,10 +1565,13 @@ async function publicarTema() {
 
   const boton = $("#publishThread");
   boton.disabled = true;
-  boton.textContent = "Subiendo y publicando…";
+  boton.textContent = file ? "Subiendo imagen y publicando…" : "Publicando…";
 
   try {
-    const imageUrl = await subirImagen(file, "threads");
+    let imageUrl = "";
+    if (file) {
+      imageUrl = await subirImagen(file);
+    }
 
     const payload = {
       title: titulo,
@@ -1578,12 +1579,14 @@ async function publicarTema() {
       nucleos: nucleosElegidos,
       nucleo: nucleosElegidos[0],
       categoria,
-      imageUrl,
       authorId: user.uid,
       authorName: obtenerNombreVisible(),
       createdAt: serverTimestamp()
     };
 
+    if (imageUrl) {
+      payload.imageUrl = imageUrl;
+    }
     if (enlaceLimpio) {
       payload.externalUrl = enlaceLimpio;
     }
@@ -1795,8 +1798,8 @@ async function viewThread(id) {
           <label for="replyLink">Enlace externo (opcional)</label>
           <input id="replyLink" type="url" placeholder="https://...">
 
-          <label for="replyImage">Adjuntar imagen (obligatoria en respuestas, máx. 3 MB)</label>
-          <input id="replyImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required>
+          <label for="replyImage">Adjuntar imagen (opcional, máx. 3 MB)</label>
+          <input id="replyImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
 
           <div class="row" style="margin-top:8px">
             <button id="sendReply">Publicar respuesta</button>
@@ -1857,11 +1860,6 @@ async function publicarRespuesta(threadId) {
     return;
   }
 
-  if (!file) {
-    errorEl.innerHTML = '<p class="err">Debes adjuntar al menos una imagen en tu respuesta.</p>';
-    return;
-  }
-
   let enlaceLimpio = "";
   if (enlaceRaw) {
     enlaceLimpio = normalizarUrlExterna(enlaceRaw);
@@ -1873,19 +1871,24 @@ async function publicarRespuesta(threadId) {
 
   const boton = $("#sendReply");
   boton.disabled = true;
-  boton.textContent = "Subiendo y publicando…";
+  boton.textContent = file ? "Subiendo imagen y publicando…" : "Publicando…";
 
   try {
-    const imageUrl = await subirImagen(file, `threads/${threadId}/posts`);
+    let imageUrl = "";
+    if (file) {
+      imageUrl = await subirImagen(file);
+    }
 
     const payload = {
       body: cuerpo,
-      imageUrl,
       authorId: user.uid,
       authorName: obtenerNombreVisible(),
       createdAt: serverTimestamp()
     };
 
+    if (imageUrl) {
+      payload.imageUrl = imageUrl;
+    }
     if (enlaceLimpio) {
       payload.externalUrl = enlaceLimpio;
     }
