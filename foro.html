@@ -282,16 +282,6 @@ a.thread strong{
   background:#f8f8f2
 }
 
-.external-link-box{
-  margin-top:10px;
-  padding:10px 13px;
-  border-radius:12px;
-  background:#f7f9f5;
-  border:1px solid #e1e8dc;
-  font-size:13.5px;
-  word-break:break-word
-}
-
 /* Formularios */
 
 label{
@@ -874,16 +864,6 @@ function textoConEnlaces(texto) {
   return resultado;
 }
 
-function renderEnlaceExterno(url, label = "") {
-  const enlace = formatearEnlaceHtml(label, url);
-  if (!enlace) return "";
-  return `
-    <div class="external-link-box">
-      🔗 ${enlace}
-    </div>
-  `;
-}
-
 function renderImagen(url, alt = "Imagen adjunta") {
   const limpia = String(url || "").trim();
   if (!limpia) return "";
@@ -1364,12 +1344,6 @@ async function viewList() {
         <textarea id="newBody" maxlength="5000" rows="5"
           placeholder="Escribe aquí tu mensaje. Puedes escribir enlaces como [Ver noticia](elespinar.es/aviso) o pegar una dirección sin poner https://"></textarea>
 
-        <label for="newLinkLabel">Texto del enlace externo (opcional)</label>
-        <input id="newLinkLabel" maxlength="80" placeholder="Ej. Ver noticia o plano">
-
-        <label for="newLink">Enlace externo (opcional)</label>
-        <input id="newLink" type="text" placeholder="elespinar.es/aviso o https://...">
-
         <label for="newImage">Adjuntar imagen (opcional, máx. 3 MB)</label>
         <input id="newImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
 
@@ -1580,8 +1554,6 @@ async function viewList() {
 async function publicarTema() {
   const titulo = $("#newTitle").value.trim();
   const cuerpo = $("#newBody").value.trim();
-  const enlaceLabel = $("#newLinkLabel").value.trim();
-  const enlaceRaw = $("#newLink").value.trim();
   const file = $("#newImage").files[0];
   const categoria = $("#newCat").value;
   const nucleosElegidos = Array.from(document.querySelectorAll('input[name="nucleoTema"]:checked'))
@@ -1602,15 +1574,6 @@ async function publicarTema() {
   if (!nucleosElegidos.length) {
     errorEl.innerHTML = '<p class="err">Selecciona al menos un núcleo (o pulsa "Todos los núcleos").</p>';
     return;
-  }
-
-  let enlaceLimpio = "";
-  if (enlaceRaw) {
-    enlaceLimpio = normalizarUrlExterna(enlaceRaw);
-    if (!enlaceLimpio) {
-      errorEl.innerHTML = '<p class="err">El enlace externo no parece una dirección web válida (por ejemplo: elespinar.es o https://...).</p>';
-      return;
-    }
   }
 
   const boton = $("#publishThread");
@@ -1636,12 +1599,6 @@ async function publicarTema() {
 
     if (imageUrl) {
       payload.imageUrl = imageUrl;
-    }
-    if (enlaceLimpio) {
-      payload.externalUrl = enlaceLimpio;
-      if (enlaceLabel) {
-        payload.externalLabel = enlaceLabel;
-      }
     }
 
     const ref = await addDoc(collection(db, "threads"), payload);
@@ -1793,7 +1750,6 @@ async function viewThread(id) {
         </div>
 
         <div class="body">${textoConEnlaces(tema.body || "")}</div>
-        ${renderEnlaceExterno(tema.externalUrl, tema.externalLabel)}
         ${renderImagen(tema.imageUrl || tema.image, tema.title || "Imagen del tema")}
 
         <div class="thread-actions">
@@ -1817,7 +1773,6 @@ async function viewThread(id) {
               </div>
 
               <div class="body">${textoConEnlaces(post.body || "")}</div>
-              ${renderEnlaceExterno(post.externalUrl, post.externalLabel)}
               ${renderImagen(post.imageUrl || post.image, "Imagen de respuesta")}
 
               <div class="thread-actions">
@@ -1847,12 +1802,6 @@ async function viewThread(id) {
           <label for="replyBody">Respuesta</label>
           <textarea id="replyBody" maxlength="3000" rows="4"
             placeholder="Escribe tu respuesta. Puedes escribir enlaces como [Ver noticia](elespinar.es/aviso) o pegar una dirección sin poner https://"></textarea>
-
-          <label for="replyLinkLabel">Texto del enlace externo (opcional)</label>
-          <input id="replyLinkLabel" maxlength="80" placeholder="Ej. Ver enlace">
-
-          <label for="replyLink">Enlace externo (opcional)</label>
-          <input id="replyLink" type="text" placeholder="elespinar.es/aviso o https://...">
 
           <label for="replyImage">Adjuntar imagen (opcional, máx. 3 MB)</label>
           <input id="replyImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
@@ -1902,8 +1851,6 @@ async function viewThread(id) {
 
 async function publicarRespuesta(threadId) {
   const cuerpo = $("#replyBody").value.trim();
-  const enlaceLabel = $("#replyLinkLabel").value.trim();
-  const enlaceRaw = $("#replyLink").value.trim();
   const file = $("#replyImage").files[0];
   const errorEl = $("#replyError");
 
@@ -1915,15 +1862,6 @@ async function publicarRespuesta(threadId) {
   if (!cuerpo) {
     errorEl.innerHTML = '<p class="err">Escribe algo antes de publicar.</p>';
     return;
-  }
-
-  let enlaceLimpio = "";
-  if (enlaceRaw) {
-    enlaceLimpio = normalizarUrlExterna(enlaceRaw);
-    if (!enlaceLimpio) {
-      errorEl.innerHTML = '<p class="err">El enlace externo no parece una dirección web válida (por ejemplo: elespinar.es o https://...).</p>';
-      return;
-    }
   }
 
   const boton = $("#sendReply");
@@ -1945,12 +1883,6 @@ async function publicarRespuesta(threadId) {
 
     if (imageUrl) {
       payload.imageUrl = imageUrl;
-    }
-    if (enlaceLimpio) {
-      payload.externalUrl = enlaceLimpio;
-      if (enlaceLabel) {
-        payload.externalLabel = enlaceLabel;
-      }
     }
 
     await addDoc(collection(db, "threads", threadId, "posts"), payload);
@@ -1998,29 +1930,4 @@ async function eliminarTema(id) {
   try {
     await deleteDoc(doc(db, "threads", id));
     location.hash = "";
-  } catch (error) {
-    alert("No se ha podido eliminar el tema: " + errText(error));
-  }
-}
-
-async function eliminarRespuesta(threadId, postId) {
-  if (!user) return;
-  if (!confirm("¿Seguro que quieres eliminar esta respuesta?")) return;
-
-  try {
-    await deleteDoc(doc(db, "threads", threadId, "posts", postId));
-    await viewThread(threadId);
-  } catch (error) {
-    alert("No se ha podido eliminar la respuesta: " + errText(error));
-  }
-}
-
-/* -------------------------
-   INICIO
--------------------------- */
-
-renderSession();
-route();
-</script>
-</body>
-</html>
+  } catch
