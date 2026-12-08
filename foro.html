@@ -289,7 +289,7 @@ a.thread strong{
   background:#f7f9f5;
   border:1px solid #e1e8dc;
   font-size:13.5px;
-  word-break:break-all
+  word-break:break-word
 }
 
 /* Formularios */
@@ -771,18 +771,26 @@ function etiqueta(categoria) {
 }
 
 function nucleosDe(nucleo) {
+  if (nucleo === "general_todos") return "General";
   return NUCLEOS[nucleo] || nucleo || "";
 }
 
-function formatearNucleosTema(tema) {
-  const lista = Array.isArray(tema.nucleos) && tema.nucleos.length
-    ? tema.nucleos
-    : (tema.nucleo ? [tema.nucleo] : []);
-
-  if (lista.length === ORDEN_NUCLEOS.length) {
-    return "Todos los núcleos";
+function obtenerNucleosDeTema(tema) {
+  if (Array.isArray(tema.nucleos) && tema.nucleos.length) {
+    return tema.nucleos.filter(n => NUCLEOS[n]);
   }
-  return lista.map(n => nucleosDe(n)).filter(Boolean).join(" · ");
+  return tema.nucleo && NUCLEOS[tema.nucleo] ? [tema.nucleo] : ["espinar"];
+}
+
+function esParaTodosLosNucleos(tema) {
+  return obtenerNucleosDeTema(tema).length === ORDEN_NUCLEOS.length;
+}
+
+function formatearNucleosTema(tema) {
+  if (esParaTodosLosNucleos(tema)) {
+    return "General (todos los núcleos)";
+  }
+  return obtenerNucleosDeTema(tema).map(n => nucleosDe(n)).filter(Boolean).join(" · ");
 }
 
 function esc(valor) {
@@ -796,8 +804,19 @@ function esc(valor) {
 }
 
 function normalizarUrlExterna(url) {
-  const limpia = String(url || "").trim();
+  let limpia = String(url || "").trim();
   if (!limpia) return "";
+
+  limpia = limpia.replace(/[.,;!?]+$/g, "");
+
+  if (!/^https?:\/\//i.test(limpia)) {
+    if (/^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+([/?#].*)?$/i.test(limpia)) {
+      limpia = "https://" + limpia;
+    } else {
+      return "";
+    }
+  }
+
   try {
     const parsed = new URL(limpia);
     if (parsed.protocol === "https:" || parsed.protocol === "http:") {
@@ -809,24 +828,58 @@ function normalizarUrlExterna(url) {
   }
 }
 
-function textoConEnlaces(texto) {
-  const seguro = esc(texto);
-  return seguro.replace(
-    /(https?:\/\/[^\s<]+)/g,
-    match => {
-      const urlSegura = normalizarUrlExterna(match);
-      if (!urlSegura) return match;
-      return `<a href="${esc(urlSegura)}" target="_blank" rel="noopener noreferrer">${esc(urlSegura)}</a>`;
+function formatearEnlaceHtml(textoVisible, urlCruda) {
+  const urlSegura = normalizarUrlExterna(urlCruda);
+  if (!urlSegura) return "";
+
+  let etiquetaVisible = String(textoVisible || "").trim();
+  if (!etiquetaVisible) {
+    try {
+      const u = new URL(urlSegura);
+      etiquetaVisible = u.hostname.replace(/^www\./, "");
+    } catch {
+      etiquetaVisible = urlSegura;
     }
-  );
+  }
+
+  return `<a href="${esc(urlSegura)}" target="_blank" rel="noopener noreferrer">${esc(etiquetaVisible)}</a>`;
 }
 
-function renderEnlaceExterno(url) {
-  const urlSegura = normalizarUrlExterna(url);
-  if (!urlSegura) return "";
+function textoConEnlaces(texto) {
+  const original = String(texto ?? "");
+  const patron = /\[([^\]]+)\]\(([^)\s]+)\)|(https?:\/\/[^\s<]+)|(\b(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/[^\s<]*)?)/gi;
+
+  let resultado = "";
+  let ultimoIndice = 0;
+
+  for (const match of original.matchAll(patron)) {
+    const inicio = match.index ?? 0;
+    resultado += esc(original.slice(ultimoIndice, inicio));
+
+    if (match[1] && match[2]) {
+      const enlace = formatearEnlaceHtml(match[1], match[2]);
+      resultado += enlace || esc(match[0]);
+    } else if (match[3]) {
+      const enlace = formatearEnlaceHtml("", match[3]);
+      resultado += enlace || esc(match[0]);
+    } else if (match[4]) {
+      const enlace = formatearEnlaceHtml("", match[4]);
+      resultado += enlace || esc(match[0]);
+    }
+
+    ultimoIndice = inicio + match[0].length;
+  }
+
+  resultado += esc(original.slice(ultimoIndice));
+  return resultado;
+}
+
+function renderEnlaceExterno(url, label = "") {
+  const enlace = formatearEnlaceHtml(label, url);
+  if (!enlace) return "";
   return `
     <div class="external-link-box">
-      🔗 Enlace: <a href="${esc(urlSegura)}" target="_blank" rel="noopener noreferrer">${esc(urlSegura)}</a>
+      🔗 ${enlace}
     </div>
   `;
 }
@@ -1279,18 +1332,16 @@ async function viewList() {
   const app = $("#app");
 
   app.innerHTML = `
+    <div class="card">
+      <h2>Foro vecinal</h2>
+      <p style="font-size:14px;color:var(--muted);line-height:1.6">
+        Un espacio para compartir información, resolver dudas y hablar de lo que ocurre en nuestro pueblo.
+      </p>
+    </div>
     ${!user ? loginPlegado() : ""}
     ${user && !user.emailVerified ? verifyBox() : ""}
     ${necesitaUsername() ? usernameBox() : ""}
-    <div id="listContent">
-      <div class="card">
-        <h2>El foro vecinal</h2>
-        <p style="font-size:14px;color:var(--muted);line-height:1.6">
-          Un espacio para compartir información, resolver dudas y hablar de lo que ocurre en
-          El Espinar, San Rafael, Los Ángeles de San Rafael, La Estación y Gudillos.
-        </p>
-      </div>
-    </div>
+    <div id="listContent"></div>
   `;
 
   if (!user) bindAuth();
@@ -1311,10 +1362,13 @@ async function viewList() {
 
         <label for="newBody">Mensaje</label>
         <textarea id="newBody" maxlength="5000" rows="5"
-          placeholder="Escribe aquí tu mensaje (puedes incluir enlaces https://...)"></textarea>
+          placeholder="Escribe aquí tu mensaje. Puedes escribir enlaces como [Ver noticia](elespinar.es/aviso) o pegar una dirección sin poner https://"></textarea>
+
+        <label for="newLinkLabel">Texto del enlace externo (opcional)</label>
+        <input id="newLinkLabel" maxlength="80" placeholder="Ej. Ver noticia o plano">
 
         <label for="newLink">Enlace externo (opcional)</label>
-        <input id="newLink" type="url" placeholder="https://...">
+        <input id="newLink" type="text" placeholder="elespinar.es/aviso o https://...">
 
         <label for="newImage">Adjuntar imagen (opcional, máx. 3 MB)</label>
         <input id="newImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
@@ -1358,8 +1412,8 @@ async function viewList() {
   }
 
   $("#listContent").insertAdjacentHTML("beforeend", `
-    <div class="card">
-      <h2>Explorar conversaciones</h2>
+    <details class="card">
+      <summary>Filtros y exploración</summary>
       <p class="auth-intro">
         Ordenados por núcleo y fecha de creación (más recientes primero). Filtra por núcleo o categoría.
       </p>
@@ -1367,6 +1421,7 @@ async function viewList() {
       <div class="filtro-t">Núcleo</div>
       <div class="chips" id="filterNucleo">
         <button class="chip" data-value="todos" aria-pressed="true">Todos</button>
+        <button class="chip" data-value="general_todos" aria-pressed="false">General</button>
         ${Object.entries(NUCLEOS).map(([key, value]) =>
           `<button class="chip" data-value="${key}" aria-pressed="false">${esc(value)}</button>`
         ).join("")}
@@ -1379,7 +1434,7 @@ async function viewList() {
           `<button class="chip" data-value="${key}" aria-pressed="false">${esc(value)}</button>`
         ).join("")}
       </div>
-    </div>
+    </details>
 
     <div id="lst">
       <div class="empty-state">Cargando conversaciones…</div>
@@ -1420,28 +1475,12 @@ async function viewList() {
     }
   }
 
-  function obtenerNucleosDeTema(tema) {
-    if (Array.isArray(tema.nucleos) && tema.nucleos.length) {
-      return tema.nucleos.filter(n => NUCLEOS[n]);
-    }
-    return tema.nucleo && NUCLEOS[tema.nucleo] ? [tema.nucleo] : ["espinar"];
-  }
-
   function pintarTemas() {
-    const filtrados = temas.filter(tema => {
-      const listaNucleos = obtenerNucleosDeTema(tema);
-      const coincideNucleo =
-        nucleoSeleccionado === "todos" ||
-        listaNucleos.includes(nucleoSeleccionado);
+    const filtradosPorCategoria = temas.filter(tema =>
+      categoriaSeleccionada === "todos" || tema.categoria === categoriaSeleccionada
+    );
 
-      const coincideCategoria =
-        categoriaSeleccionada === "todos" ||
-        tema.categoria === categoriaSeleccionada;
-
-      return coincideNucleo && coincideCategoria;
-    });
-
-    if (!filtrados.length) {
+    if (!filtradosPorCategoria.length) {
       $("#lst").innerHTML = `
         <div class="empty-state">
           No hay conversaciones en esta selección todavía.
@@ -1451,22 +1490,32 @@ async function viewList() {
       return;
     }
 
-    const nucleosAmostrar = nucleoSeleccionado === "todos"
-      ? ORDEN_NUCLEOS
+    const seccionesOrdenadas = ["general_todos", ...ORDEN_NUCLEOS];
+    const seccionesAmostrar = nucleoSeleccionado === "todos"
+      ? seccionesOrdenadas
       : [nucleoSeleccionado];
 
     let html = "";
 
-    nucleosAmostrar.forEach(nucleoKey => {
-      const temasNucleo = filtrados
-        .filter(t => obtenerNucleosDeTema(t).includes(nucleoKey))
+    seccionesAmostrar.forEach(seccionKey => {
+      const temasSeccion = filtradosPorCategoria
+        .filter(t => {
+          const paraTodos = esParaTodosLosNucleos(t);
+          if (seccionKey === "general_todos") {
+            return paraTodos;
+          }
+          if (paraTodos) {
+            return false;
+          }
+          return obtenerNucleosDeTema(t).includes(seccionKey);
+        })
         .sort((a, b) => timestampMs(b) - timestampMs(a));
 
-      if (!temasNucleo.length) return;
+      if (!temasSeccion.length) return;
 
-      html += `<h2 class="grupo">${esc(nucleosDe(nucleoKey))}</h2>`;
+      html += `<h2 class="grupo">${esc(nucleosDe(seccionKey))}</h2>`;
 
-      temasNucleo.forEach(tema => {
+      temasSeccion.forEach(tema => {
         const nombre = tema.authorName || tema.nombre || "Usuario";
         const fecha = fmt(tema.createdAt);
         const color = etiqueta(tema.categoria);
@@ -1531,6 +1580,7 @@ async function viewList() {
 async function publicarTema() {
   const titulo = $("#newTitle").value.trim();
   const cuerpo = $("#newBody").value.trim();
+  const enlaceLabel = $("#newLinkLabel").value.trim();
   const enlaceRaw = $("#newLink").value.trim();
   const file = $("#newImage").files[0];
   const categoria = $("#newCat").value;
@@ -1558,7 +1608,7 @@ async function publicarTema() {
   if (enlaceRaw) {
     enlaceLimpio = normalizarUrlExterna(enlaceRaw);
     if (!enlaceLimpio) {
-      errorEl.innerHTML = '<p class="err">El enlace externo debe empezar por https:// o http://.</p>';
+      errorEl.innerHTML = '<p class="err">El enlace externo no parece una dirección web válida (por ejemplo: elespinar.es o https://...).</p>';
       return;
     }
   }
@@ -1589,6 +1639,9 @@ async function publicarTema() {
     }
     if (enlaceLimpio) {
       payload.externalUrl = enlaceLimpio;
+      if (enlaceLabel) {
+        payload.externalLabel = enlaceLabel;
+      }
     }
 
     const ref = await addDoc(collection(db, "threads"), payload);
@@ -1740,7 +1793,7 @@ async function viewThread(id) {
         </div>
 
         <div class="body">${textoConEnlaces(tema.body || "")}</div>
-        ${renderEnlaceExterno(tema.externalUrl)}
+        ${renderEnlaceExterno(tema.externalUrl, tema.externalLabel)}
         ${renderImagen(tema.imageUrl || tema.image, tema.title || "Imagen del tema")}
 
         <div class="thread-actions">
@@ -1764,7 +1817,7 @@ async function viewThread(id) {
               </div>
 
               <div class="body">${textoConEnlaces(post.body || "")}</div>
-              ${renderEnlaceExterno(post.externalUrl)}
+              ${renderEnlaceExterno(post.externalUrl, post.externalLabel)}
               ${renderImagen(post.imageUrl || post.image, "Imagen de respuesta")}
 
               <div class="thread-actions">
@@ -1793,10 +1846,13 @@ async function viewThread(id) {
 
           <label for="replyBody">Respuesta</label>
           <textarea id="replyBody" maxlength="3000" rows="4"
-            placeholder="Escribe tu respuesta (puedes incluir enlaces https://...)"></textarea>
+            placeholder="Escribe tu respuesta. Puedes escribir enlaces como [Ver noticia](elespinar.es/aviso) o pegar una dirección sin poner https://"></textarea>
+
+          <label for="replyLinkLabel">Texto del enlace externo (opcional)</label>
+          <input id="replyLinkLabel" maxlength="80" placeholder="Ej. Ver enlace">
 
           <label for="replyLink">Enlace externo (opcional)</label>
-          <input id="replyLink" type="url" placeholder="https://...">
+          <input id="replyLink" type="text" placeholder="elespinar.es/aviso o https://...">
 
           <label for="replyImage">Adjuntar imagen (opcional, máx. 3 MB)</label>
           <input id="replyImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
@@ -1846,6 +1902,7 @@ async function viewThread(id) {
 
 async function publicarRespuesta(threadId) {
   const cuerpo = $("#replyBody").value.trim();
+  const enlaceLabel = $("#replyLinkLabel").value.trim();
   const enlaceRaw = $("#replyLink").value.trim();
   const file = $("#replyImage").files[0];
   const errorEl = $("#replyError");
@@ -1864,7 +1921,7 @@ async function publicarRespuesta(threadId) {
   if (enlaceRaw) {
     enlaceLimpio = normalizarUrlExterna(enlaceRaw);
     if (!enlaceLimpio) {
-      errorEl.innerHTML = '<p class="err">El enlace externo debe empezar por https:// o http://.</p>';
+      errorEl.innerHTML = '<p class="err">El enlace externo no parece una dirección web válida (por ejemplo: elespinar.es o https://...).</p>';
       return;
     }
   }
@@ -1891,6 +1948,9 @@ async function publicarRespuesta(threadId) {
     }
     if (enlaceLimpio) {
       payload.externalUrl = enlaceLimpio;
+      if (enlaceLabel) {
+        payload.externalLabel = enlaceLabel;
+      }
     }
 
     await addDoc(collection(db, "threads", threadId, "posts"), payload);
