@@ -1,656 +1,79 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#244b37">
 <link rel="icon" type="image/png" href="favicon.png">
 <title>Foro vecinal | infoespinar.com</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
 <style>
-:root{
-  --green:#244b37;
-  --green-dark:#193b2b;
-  --green-soft:#e7ede4;
-  --sage:#82977b;
-  --earth:#c49a60;
-  --ink:#29372e;
-  --muted:#758078;
-  --paper:#f5f3eb;
-  --card:#fffefa;
-  --line:#e5e3d8;
-  --shadow:0 7px 24px rgba(35,58,42,.07);
-}
-
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap');
 *{box-sizing:border-box;margin:0;padding:0}
-
-body{
-  font-family:'DM Sans',sans-serif;
-  background:var(--paper);
-  color:var(--ink);
-  display:flex;
-  flex-direction:column;
-  min-height:100vh
-}
-
-.header{
-  position:relative;
-  overflow:hidden;
-  text-align:center;
-  color:#fff;
-  padding:28px 18px 78px;
-  background:linear-gradient(145deg,#193b2b 0%,#315f43 58%,#81977b 100%)
-}
-
-.header:before{
-  content:"";
-  position:absolute;
-  inset:auto -5% -2px;
-  height:82px;
-  background:var(--paper);
-  clip-path:polygon(0 70%,12% 48%,22% 62%,36% 20%,49% 55%,61% 28%,73% 60%,86% 32%,100% 65%,100% 100%,0 100%)
-}
-
-.header:after{
-  content:"";
-  position:absolute;
-  inset:auto 0 0;
-  height:42px;
-  background:rgba(255,255,255,.09);
-  clip-path:polygon(0 75%,18% 25%,32% 65%,48% 10%,65% 70%,82% 25%,100% 65%,100% 100%,0 100%)
-}
-
-.header-logo-link{
-  position:relative;
-  z-index:1;
-  display:inline-flex;
-  align-items:center;
-  gap:12px;
-  text-decoration:none;
-  color:#fff;
-  margin-bottom:13px;
-  padding:8px 17px;
-  border-radius:30px;
-  background:rgba(255,255,255,.12);
-  border:1px solid rgba(255,255,255,.23);
-  backdrop-filter:blur(8px)
-}
-
-.header-bandera{
-  width:35px;
-  height:35px;
-  object-fit:cover;
-  border-radius:9px
-}
-
-.header h1{
-  font-family:'Bitter',serif;
-  font-size:clamp(22px,4vw,28px);
-  font-weight:700;
-  letter-spacing:-.4px
-}
-
-.header p{
-  position:relative;
-  z-index:1;
-  font-size:14px;
-  opacity:.96;
-  text-shadow:0 1px 5px rgba(0,0,0,.2)
-}
-
-.main-container{
-  position:relative;
-  z-index:2;
-  max-width:820px;
-  width:100%;
-  margin:-27px auto 0;
-  padding:0 16px 25px;
-  flex-grow:1
-}
-
-.barra{
-  display:flex;
-  justify-content:flex-end;
-  align-items:center;
-  gap:10px;
-  flex-wrap:wrap;
-  margin:0 0 12px;
-  min-height:38px
-}
-
-#session{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  background:rgba(255,254,250,.97);
-  border:1px solid var(--line);
-  border-radius:30px;
-  padding:5px 7px 5px 14px;
-  box-shadow:var(--shadow)
-}
-
-#session .session-name{
-  font-size:13px;
-  font-weight:800;
-  color:var(--green-dark);
-  max-width:230px;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap
-}
-
-a{color:var(--green)}
-
-h2{
-  font-family:'Bitter',serif;
-  font-size:21px;
-  font-weight:700;
-  color:var(--green-dark);
-  margin-bottom:10px
-}
-
-.card{
-  background:var(--card);
-  border:1px solid var(--line);
-  border-radius:17px;
-  padding:20px;
-  margin:13px 0;
-  box-shadow:var(--shadow)
-}
-
-/* Temas */
-
-a.thread{
-  display:block;
-  text-decoration:none;
-  color:inherit;
-  border:1px solid var(--line);
-  border-left:5px solid var(--c);
-  border-radius:14px;
-  background:var(--card);
-  padding:17px 19px;
-  margin:11px 0;
-  box-shadow:0 4px 13px rgba(35,58,42,.045);
-  transition:transform .18s,box-shadow .18s,border-color .18s
-}
-
-a.thread:hover{
-  transform:translateY(-2px);
-  box-shadow:0 9px 22px rgba(35,58,42,.10);
-  border-color:#d4dacd
-}
-
-a.thread strong{
-  display:block;
-  font-family:'Bitter',serif;
-  font-size:19px;
-  line-height:1.35;
-  color:#263f30;
-  margin:9px 0 10px
-}
-
-.thread-meta{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  flex-wrap:wrap
-}
-
-.author-name{
-  font-size:14px;
-  font-weight:800;
-  color:#314b39
-}
-
-.author-avatar{
-  width:30px;
-  height:30px;
-  flex:0 0 30px;
-  border-radius:50%;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  background:#e8efe5;
-  color:var(--green-dark);
-  font-weight:800;
-  font-size:13px;
-  text-transform:uppercase
-}
-
-.cat{
-  display:inline-flex;
-  align-items:center;
-  font-size:11px;
-  font-weight:800;
-  letter-spacing:.01em;
-  padding:5px 10px;
-  border-radius:30px;
-  background:color-mix(in srgb,var(--c) 10%,white);
-  border:1px solid color-mix(in srgb,var(--c) 24%,white);
-  color:#35463a
-}
-
-.lugar{
-  display:inline-block;
-  font-size:11.5px;
-  color:#8a6330;
-  margin-left:7px;
-  font-weight:700
-}
-
-.body{
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;
-  margin:12px 0 5px;
-  line-height:1.7;
-  font-size:15px;
-  color:#3e4940
-}
-
-.body a{
-  color:#286342;
-  text-decoration:underline;
-  overflow-wrap:anywhere
-}
-
-/* Formularios */
-
-label{
-  display:block;
-  font-size:13px;
-  color:#68756b;
-  margin-top:9px;
-  font-weight:700
-}
-
-input,textarea,select{
-  width:100%;
-  font:inherit;
-  font-size:15px;
-  padding:12px 14px;
-  border:1px solid #d9dfd4;
-  border-radius:11px;
-  margin:6px 0;
-  background:#fff;
-  color:var(--ink)
-}
-
-textarea{
-  resize:vertical;
-  min-height:92px
-}
-
-input:focus,textarea:focus,select:focus{
-  border-color:#7eaa88;
-  outline:3px solid rgba(126,170,136,.17)
-}
-
-button{
-  font:inherit;
-  font-size:13px;
-  font-weight:800;
-  padding:11px 17px;
-  border-radius:30px;
-  border:1px solid var(--green);
-  background:var(--green);
-  color:#fff;
-  cursor:pointer;
-  transition:background .15s,transform .15s
-}
-
-button:hover{
-  background:var(--green-dark);
-  transform:translateY(-1px)
-}
-
-button:disabled{
-  opacity:.6;
-  cursor:wait;
-  transform:none
-}
-
-button.sec,button.chip{
-  background:#fff;
-  color:#405448;
-  border-color:#d9dfd4
-}
-
-button.sec:hover,button.chip:hover{background:#f0f5ee}
-
-button.chip[aria-pressed="true"]{
-  background:var(--green);
-  border-color:var(--green);
-  color:#fff
-}
-
-button.link{
-  border:0;
-  background:none;
-  color:#718075;
-  padding:4px 6px;
-  text-decoration:underline;
-  font-weight:600
-}
-
-button.link:hover{
-  background:none;
-  color:var(--green-dark);
-  transform:none
-}
-
-button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{
-  outline:3px solid #a9cbb0;
-  outline-offset:2px
-}
-
-.row{
-  display:flex;
-  gap:9px;
-  flex-wrap:wrap;
-  align-items:center
-}
-
-.msg{
-  padding:15px 17px;
-  border-radius:13px;
-  background:#eef4eb;
-  border:1px solid #d8e6d5;
-  margin:12px 0;
-  font-size:14px;
-  line-height:1.5
-}
-
-.err{
-  color:#b43e36;
-  font-size:13.5px;
-  margin:6px 0
-}
-
-hr{
-  border:0;
-  border-top:1px solid var(--line);
-  margin:17px 0
-}
-
-/* Filtros */
-
-details.card summary{
-  cursor:pointer;
-  list-style:none;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  font-family:'Bitter',serif;
-  font-weight:700;
-  font-size:17px;
-  color:var(--green-dark)
-}
-
-details.card summary::-webkit-details-marker{display:none}
-
-details.card summary:after{
-  content:"＋";
-  font-family:'DM Sans',sans-serif;
-  font-size:20px;
-  color:#78917d
-}
-
-details.card[open] summary:after{content:"−"}
-
-details.card[open] summary{margin-bottom:14px}
-
-details.plegado{display:block}
-
-fieldset{border:0;margin:12px 0}
-
-legend,.filtro-t{
-  font-size:12px;
-  font-weight:800;
-  color:#758078;
-  margin-bottom:8px
-}
-
-.filtro-t{margin-top:17px}
-
-.chips{
-  display:flex;
-  flex-wrap:wrap;
-  gap:8px
-}
-
-#lst{margin-top:18px}
-
-.grupo{
-  font-family:'Bitter',serif;
-  font-size:21px;
-  margin:28px 0 7px;
-  padding-bottom:8px;
-  border-bottom:2px solid #dedfce
-}
-
-.subgrupo{
-  font-size:12px;
-  font-weight:800;
-  color:#788477;
-  margin:16px 0 -3px;
-  text-transform:uppercase;
-  letter-spacing:.06em
-}
-
-/* Acceso */
-
-.auth-card{padding:22px}
-
-.auth-intro{
-  font-size:13px;
-  line-height:1.6;
-  color:var(--muted);
-  margin:-3px 0 12px
-}
-
-.auth-buttons{
-  display:flex;
-  gap:9px;
-  flex-wrap:wrap
-}
-
-#fb{
-  background:#1877f2;
-  border-color:#1877f2
-}
-
-#fb:hover{background:#1265cf}
-
-.auth-separator{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  color:#9aa39a;
-  font-size:11px;
-  font-weight:800;
-  margin:17px 0
-}
-
-.auth-separator:before,.auth-separator:after{
-  content:"";
-  height:1px;
-  background:var(--line);
-  flex:1
-}
-
-/* Conversaciones */
-
-.post-card{
-  position:relative;
-  padding:18px 20px;
-  margin:12px 0 12px 18px;
-  border-radius:15px;
-  background:#fffefa;
-  border:1px solid var(--line);
-  box-shadow:0 5px 18px rgba(35,58,42,.05)
-}
-
-.post-card:before{
-  content:"";
-  position:absolute;
-  left:-19px;
-  top:24px;
-  width:10px;
-  height:10px;
-  border-radius:50%;
-  background:#a7bea6;
-  border:3px solid var(--paper);
-  box-sizing:content-box
-}
-
-.post-card .author-row,.thread-original .author-row{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  padding-bottom:11px;
-  border-bottom:1px solid #efeee5
-}
-
-.post-card .author-avatar,.thread-original .author-avatar{
-  width:38px;
-  height:38px;
-  flex-basis:38px;
-  font-size:15px
-}
-
-.post-card .author-name,.thread-original .author-name{font-size:15px}
-
-.post-date{
-  margin-left:auto;
-  font-size:11px;
-  color:#89948a;
-  text-align:right
-}
-
-.thread-original{
-  border-top:4px solid var(--earth);
-  padding:20px 21px
-}
-
-.thread-original .body{font-size:15.5px}
-
-.thread-original h2{
-  font-size:23px;
-  line-height:1.3;
-  margin:13px 0 8px
-}
-
-.thread-actions{margin-top:10px}
-
-.reply-heading{
-  margin:24px 0 8px;
-  font-family:'Bitter',serif;
-  color:var(--green-dark);
-  font-size:19px
-}
-
-.reply-form{margin-top:20px}
-
-.empty-state{
-  padding:25px 18px;
-  text-align:center;
-  background:rgba(255,255,255,.55);
-  border:1px dashed #d7ddcf;
-  border-radius:15px;
-  color:#788477;
-  font-size:14px;
-  line-height:1.6
-}
-
-.footer{
-  background:#203d2e;
-  color:#d7e0d6;
-  text-align:center;
-  padding:22px 15px;
-  margin-top:35px;
-  font-size:13px;
-  line-height:1.8
-}
-
-.footer a{
-  color:#f0d7a5;
-  text-decoration:none;
-  font-weight:800
-}
-
-@media(max-width:560px){
-  .header{padding-bottom:72px}
-  .main-container{padding-left:12px;padding-right:12px}
-  .card{padding:17px}
-  a.thread{padding:15px}
-  a.thread strong{font-size:17px}
-  .post-card{margin-left:11px;padding:15px}
-  .post-card:before{left:-13px}
-  .post-date{font-size:10px}
-  #session .session-name{max-width:155px}
-  .thread-original h2{font-size:21px}
-  .auth-buttons button{flex:1}
-}
+body{font-family:'Figtree',sans-serif;background:#e6f0fd;color:#14233b;display:flex;flex-direction:column;min-height:100vh}
+.header{position:relative;text-align:center;color:#fff;padding:30px 18px 70px;background:linear-gradient(160deg,#08306b,#1565d8 60%,#35b5f2)}
+.header:after{content:"";position:absolute;inset:auto 0 0;height:50px;background:#e6f0fd;clip-path:polygon(0 70%,14% 25%,27% 65%,45% 5%,62% 70%,78% 30%,100% 75%,100% 100%,0 100%)}
+.header-logo-link{display:inline-flex;align-items:center;gap:12px;text-decoration:none;color:#fff;margin-bottom:10px}
+.header-bandera{width:36px;height:36px;object-fit:cover;border-radius:9px}
+.header h1{font-size:clamp(26px,7vw,36px);font-weight:800}
+.header p{font-size:17px;font-weight:600}
+.main-container{max-width:820px;width:100%;margin:0 auto;padding:6px 14px;flex-grow:1}
+.barra{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#session{display:flex;align-items:center;gap:10px}
+a{color:#1565d8}
+.volver{font-weight:700;text-decoration:none}
+h2,summary{color:#0b3d86;font-weight:800;font-size:21px;margin-bottom:8px}
+summary{cursor:pointer;font-size:18px;margin:0}
+details[open]>summary{margin-bottom:12px}
+.card{background:#fff;border:1px solid #c9dcf5;border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 6px 18px rgba(11,61,134,.13)}
+a.thread{display:block;text-decoration:none;color:inherit;border-top:7px solid var(--c)}
+a.thread strong{display:block;font-size:21px;margin:8px 0 4px}
+.cat{display:inline-block;background:var(--c);color:#111;font-size:14px;font-weight:700;padding:3px 10px;border-radius:20px}
+.lugar{font-size:14px;font-weight:700;color:#1565d8;margin-left:8px}
+.meta{color:#4d5d78;font-size:14px}
+.body{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0;line-height:1.6;font-size:18px}
+.foto{display:block;max-width:100%;border-radius:14px;margin:10px 0}
+label,legend,.filtro-t{display:block;font-size:15px;font-weight:700;margin-top:10px}
+input,textarea,select{width:100%;font:inherit;font-size:17px;padding:12px;border:2px solid #c9dcf5;border-radius:11px;margin:6px 0;background:#fff;color:inherit}
+button{font:inherit;font-size:16px;font-weight:800;min-height:44px;padding:9px 16px;border-radius:30px;border:2px solid #1565d8;background:#1565d8;color:#fff;cursor:pointer}
+button:disabled{opacity:.6}
+button.sec,button.chip{background:#fff;color:#0b3d86;border-color:#c9dcf5}
+button.chip[aria-pressed="true"]{background:#1565d8;color:#fff;border-color:#1565d8}
+button.link{border:0;background:none;color:#4d5d78;font-size:14px;font-weight:600;text-decoration:underline;padding:4px 6px}
+.row,.chips,.checks{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+fieldset{border:0}
+.checks label{display:flex;gap:8px;align-items:center;margin:4px 0}
+.checks input{width:22px;height:22px;margin:0}
+.grupo{background:#0b3d86;color:#fff;border-radius:12px;padding:10px 16px;margin-top:24px}
+.subgrupo{font-weight:800;color:#0b3d86;margin-top:14px}
+.msg{padding:14px;border-radius:12px;background:#fff;margin:12px 0}
+.err{color:#b43e36;margin:6px 0}
+hr{border:0;border-top:1px solid #c9dcf5;margin:14px 0}
+.footer{background:#08306b;color:#fff;text-align:center;padding:20px;margin-top:35px;font-size:13px;line-height:1.8}
+.footer a{color:#9fdcff}
 </style>
 </head>
-
 <body>
 <header class="header">
   <a href="index.html" class="header-logo-link">
     <img src="https://i.imgur.com/di5CaLV.png" class="header-bandera" alt="Bandera El Espinar">
     <h1>infoespinar.com</h1>
   </a>
-  <p>El tablón vecinal de El Espinar, San Rafael, La Estación y Los Ángeles</p>
+  <p>Foro vecinal de El Espinar, San Rafael, La Estación y Los Ángeles</p>
 </header>
-
 <main class="main-container">
-  <div class="barra"><div id="session"></div></div>
-  <div id="app"><p class="meta">Cargando el foro…</p></div>
+  <div class="barra"><a href="index.html" class="volver">← Volver al inicio</a><div id="session"></div></div>
+  <div id="app"><p class="meta">Cargando…</p></div>
 </main>
-
 <footer class="footer">
   <p>© 2026 InfoEspinar. Todos los derechos reservados.</p>
   <p>Contacto: <a href="mailto:info@infoespinar.com">info@infoespinar.com</a></p>
 </footer>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithPopup,GoogleAuthProvider,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,updateProfile,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,collection,doc,getDoc,setDoc,addDoc,deleteDoc,query,orderBy,limit,getDocs,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-import {
-  getAuth,
-  onAuthStateChanged,
-  signInWithPopup,
-  GoogleAuthProvider,
-  FacebookAuthProvider,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  sendEmailVerification,
-  sendPasswordResetEmail,
-  updateProfile,
-  signOut
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-
-import {
-  getFirestore,
-  collection,
-  doc,
-  getDoc,
-  setDoc,
-  addDoc,
-  deleteDoc,
-  query,
-  orderBy,
-  limit,
-  getDocs,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-
-const appFirebase = initializeApp({
+const app = initializeApp({
   apiKey: "AIzaSyBt_zuFyG2Qy3wgULzBzLeeiJLRVjh_zW8",
   authDomain: "infoespinar.firebaseapp.com",
   projectId: "infoespinar",
@@ -658,1231 +81,247 @@ const appFirebase = initializeApp({
   messagingSenderId: "91201854915",
   appId: "1:91201854915:web:65ed686ccba66ee4d7f176"
 });
+const auth = getAuth(app), db = getFirestore(app);
 
-const auth = getAuth(appFirebase);
-const db = getFirestore(appFirebase);
+/* TEMÁTICAS: cambia, añade o quita aquí. No cambies un "id" que ya tenga temas. */
+const CATS = [
+  {id:'general',    nombre:'💬 General',             color:'#64748b'},
+  {id:'avisos',     nombre:'📢 Avisos e incidencias', color:'#ef4444'},
+  {id:'preguntas',  nombre:'❓ Preguntas y sugerencias', color:'#3b82f6'},
+  {id:'planes',     nombre:'🏔️ Planes y ocio',        color:'#a855f7'},
+  {id:'transporte', nombre:'🚗 Transporte',           color:'#eab308'},
+  {id:'mascotas',   nombre:'🐾 Mascotas',             color:'#d97706'}
+];
+const catDe = id => CATS.find(c => c.id === id) || CATS[0];
+const etiqueta = id => { const c = catDe(id); return `<span class="cat" style="--c:${c.color}">${c.nombre}</span>`; };
+let filtro = '', busqueda = '';
+const filtroN = new Set();
+const NUCLEOS = [
+  {id:'espinar',   nombre:'El Espinar'},
+  {id:'sanrafael', nombre:'San Rafael'},
+  {id:'estacion',  nombre:'La Estación'},
+  {id:'lasr',      nombre:'Los Ángeles de San Rafael'}
+];
+/* Los temas sin núcleo (anteriores) cuentan para todos */
+const nucleosDe = t => t.nucleos?.length ? t.nucleos : t.nucleo ? [t.nucleo] : NUCLEOS.map(n => n.id);
+const lugar = t => { const ids = nucleosDe(t); return `<span class="lugar">📍 ${ids.length === NUCLEOS.length ? 'Todo el municipio' : NUCLEOS.filter(n => ids.includes(n.id)).map(n => n.nombre).join(', ')}</span>`; };
 
-const $ = selector => document.querySelector(selector);
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = t => t && t.toDate ? t.toDate().toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}) : '';
+let user = null, isMod = false, authMsg = '';
 
-let user = null;
-let isMod = false;
+const errText = e => ({
+  'auth/invalid-credential':'Correo o contraseña incorrectos.',
+  'auth/email-already-in-use':'Ya existe una cuenta con ese correo.',
+  'auth/weak-password':'La contraseña debe tener al menos 6 caracteres.',
+  'auth/invalid-email':'El correo no es válido.',
+  'auth/popup-closed-by-user':'Has cerrado la ventana de Google.',
+  'permission-denied':'No tienes permiso para hacer esto.'
+}[e.code] || 'Ha ocurrido un error. Inténtalo de nuevo.');
 
-const CATS = {
-  general: "General",
-  avisos: "Avisos",
-  preguntas: "Preguntas",
-  planes: "Planes y actividades",
-  transporte: "Transporte",
-  mascotas: "Mascotas"
-};
-
-const NUCLEOS = {
-  espinar: "El Espinar",
-  sanrafael: "San Rafael",
-  estacion: "La Estación",
-  lasr: "Los Ángeles de San Rafael"
-};
-
-const COLORES = {
-  general: "#6b8e73",
-  avisos: "#d5a85b",
-  preguntas: "#6794b8",
-  planes: "#9b82b7",
-  transporte: "#d28a5d",
-  mascotas: "#8ba66b"
-};
-
-function catDe(categoria) {
-  return CATS[categoria] || "General";
-}
-
-function etiqueta(categoria) {
-  return COLORES[categoria] || COLORES.general;
-}
-
-function nucleosDe(nucleo) {
-  return NUCLEOS[nucleo] || nucleo || "";
-}
-
-function lugar(nucleo) {
-  return nucleosDe(nucleo);
-}
-
-function esc(valor) {
-  return String(valor ?? "").replace(/[&<>"']/g, caracter => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[caracter]);
-}
-
-function textoConEnlaces(texto) {
-  const seguro = esc(texto);
-
-  return seguro.replace(
-    /(https?:\/\/[^\s<]+)/g,
-    '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>'
-  );
-}
-
-function fmt(fecha) {
-  if (!fecha) return "";
-
-  const d = fecha.toDate ? fecha.toDate() : new Date(fecha);
-
-  if (Number.isNaN(d.getTime())) return "";
-
-  return d.toLocaleString("es-ES", {
-    dateStyle: "short",
-    timeStyle: "short"
-  });
-}
-
-function autor(nombre) {
-  const limpio = String(nombre || "Usuario").trim();
-  const inicial = limpio.charAt(0).toUpperCase() || "U";
-
-  return `
-    <span class="author-avatar">${esc(inicial)}</span>
-    <span class="author-name">${esc(limpio)}</span>
-  `;
-}
-
-function errText(error) {
-  const errores = {
-    "auth/invalid-credential": "El correo o la contraseña no son correctos.",
-    "auth/email-already-in-use": "Ya existe una cuenta con ese correo electrónico.",
-    "auth/weak-password": "La contraseña debe tener al menos 6 caracteres.",
-    "auth/invalid-email": "El correo electrónico no es válido.",
-    "auth/popup-closed-by-user": "Has cerrado la ventana de inicio de sesión.",
-    "auth/popup-blocked": "El navegador ha bloqueado la ventana emergente. Permite las ventanas emergentes e inténtalo de nuevo.",
-    "auth/account-exists-with-different-credential": "Ya existe una cuenta con ese correo. Prueba a entrar con el método que utilizaste anteriormente.",
-    "auth/operation-not-allowed": "Este método de acceso todavía no está habilitado en Firebase.",
-    "auth/unauthorized-domain": "Este dominio no está autorizado en Firebase Authentication.",
-    "auth/network-request-failed": "No se ha podido conectar. Comprueba tu conexión a Internet.",
-    "auth/too-many-requests": "Ha habido demasiados intentos. Espera un poco y vuelve a probar.",
-    "permission-denied": "No tienes permiso para realizar esta acción."
-  };
-
-  return errores[error.code] || error.message || "Ha ocurrido un error inesperado.";
-}
-
-function mostrarError(elemento, error) {
-  const destino = $(elemento);
-  if (destino) destino.innerHTML = `<p class="err">${esc(errText(error))}</p>`;
-}
-
-/* -------------------------
-   SESIÓN Y AUTENTICACIÓN
--------------------------- */
-
-onAuthStateChanged(auth, async currentUser => {
-  user = currentUser;
-  isMod = false;
-
-  if (user) {
+onAuthStateChanged(auth, async u => {
+  user = u; isMod = false;
+  if (u) {
     try {
-      const ref = doc(db, "users", user.uid);
-      const snap = await getDoc(ref);
-
-      if (snap.exists()) {
-        isMod = snap.data().role === "mod";
-      } else {
-        await setDoc(ref, {
-          role: "user",
-          name: user.displayName || user.email || "Usuario",
-          createdAt: serverTimestamp()
-        });
-      }
-    } catch (error) {
-      console.error("Error comprobando el usuario:", error);
-    }
+      const r = doc(db, 'users', u.uid), s = await getDoc(r);
+      if (!s.exists()) await setDoc(r, {role: 'user'}); else isMod = s.data().role === 'mod';
+    } catch (e) { console.error(e); }
   }
-
-  renderSession();
-  route();
+  renderSession(); route();
 });
 
 function renderSession() {
-  const contenedor = $("#session");
+  const s = $('#session');
+  if (!user) { s.innerHTML = ''; return; }
+  s.innerHTML = `<span class="meta">${esc(user.displayName || user.email)}${isMod ? ' (moderador)' : ''}</span><button class="sec" id="out">Salir</button>`;
+  $('#out').onclick = () => signOut(auth);
+}
 
-  if (!user) {
-    contenedor.innerHTML = `
-      <span class="session-name">Modo lectura</span>
-    `;
-    return;
-  }
-
-  const nombre = user.displayName || user.email || "Usuario";
-
-  contenedor.innerHTML = `
-    <span class="session-name">${esc(nombre)}</span>
-    <button class="sec" id="logout">Salir</button>
-  `;
-
-  $("#logout").onclick = async () => {
-    await signOut(auth);
-  };
+window.addEventListener('hashchange', route);
+function route() {
+  const h = location.hash;
+  if (h.startsWith('#hilo-')) return viewThread(h.slice(6));
+  viewList();
 }
 
 function authBox() {
-  return `
-    <div class="card auth-card">
-      <h2>Participa en el foro</h2>
-
-      <p class="auth-intro">
-        Para leer no necesitas registrarte. Si quieres publicar o responder,
-        entra con Google, Facebook o tu correo electrónico.
-      </p>
-
-      <div class="auth-buttons">
-        <button id="g">Continuar con Google</button>
-        <button id="fb">Continuar con Facebook</button>
-      </div>
-
-      <div class="auth-separator">O CON TU CORREO</div>
-
-      <div id="authError"></div>
-
-      <label for="email">Correo electrónico</label>
-      <input id="email" type="email" autocomplete="email" placeholder="tu@email.com">
-
-      <label for="password">Contraseña</label>
-      <input id="password" type="password" autocomplete="current-password" placeholder="Tu contraseña">
-
-      <div class="row" style="margin-top:8px">
-        <button id="login">Entrar</button>
-        <button class="sec" id="signup">Crear cuenta</button>
-      </div>
-
-      <p style="margin-top:13px">
-        <button class="link" id="reset">He olvidado mi contraseña</button>
-      </p>
-    </div>
-  `;
+  return `<div class="card"><h2>Entrar para participar</h2>
+  <p class="meta">Puedes leer sin cuenta. Para escribir, entra con Google o con tu correo.</p>
+  ${authMsg ? `<p class="err" role="alert">${esc(authMsg)}</p>` : ''}
+  <div class="row" style="margin-top:10px"><button id="g">Entrar con Google</button></div>
+  <hr>
+  <label>Nombre (solo para crear cuenta)<input id="nm" autocomplete="name"></label>
+  <label>Correo<input id="em" type="email" autocomplete="email"></label>
+  <label>Contraseña<input id="pw" type="password" autocomplete="current-password"></label>
+  <div class="row"><button id="li">Entrar</button><button class="sec" id="su">Crear cuenta</button><button class="link" id="rp">He olvidado la contraseña</button></div></div>`;
 }
-
-function loginPlegado() {
-  return `
-    <details class="card plegado">
-      <summary>¿Quieres participar en el foro?</summary>
-      ${authBox().replace('<div class="card auth-card">', '<div class="auth-card">')}
-    </details>
-  `;
+function loginPlegado(texto) {
+  return `<details class="card plegado" ${authMsg ? 'open' : ''}><summary>✏️ ${texto}</summary>${authBox().replace('class="card"', '')}</details>`;
 }
-
-function bindAuth() {
-  const google = $("#g");
-  const facebook = $("#fb");
-
-  if (google) {
-    google.onclick = () => ejecutarAuth(
-      () => signInWithPopup(auth, new GoogleAuthProvider())
-    );
-  }
-
-  if (facebook) {
-    facebook.onclick = () => ejecutarAuth(() => {
-      const provider = new FacebookAuthProvider();
-      provider.addScope("email");
-
-      return signInWithPopup(auth, provider);
-    });
-  }
-
-  const login = $("#login");
-
-  if (login) {
-    login.onclick = () => ejecutarAuth(() =>
-      signInWithEmailAndPassword(
-        auth,
-        $("#email").value.trim(),
-        $("#password").value
-      )
-    );
-  }
-
-  const signup = $("#signup");
-
-  if (signup) {
-    signup.onclick = async () => {
-      const correo = $("#email").value.trim();
-      const password = $("#password").value;
-
-      if (!correo || !password) {
-        $("#authError").innerHTML =
-          '<p class="err">Introduce un correo y una contraseña.</p>';
-        return;
-      }
-
-      try {
-        const credencial = await createUserWithEmailAndPassword(
-          auth,
-          correo,
-          password
-        );
-
-        await sendEmailVerification(credencial.user);
-
-        $("#authError").innerHTML =
-          '<p class="msg">Cuenta creada. Te hemos enviado un correo para verificarla.</p>';
-
-      } catch (error) {
-        mostrarError("#authError", error);
-      }
-    };
-  }
-
-  const reset = $("#reset");
-
-  if (reset) {
-    reset.onclick = async () => {
-      const correo = $("#email").value.trim();
-
-      if (!correo) {
-        $("#authError").innerHTML =
-          '<p class="err">Escribe primero tu correo electrónico.</p>';
-        return;
-      }
-
-      try {
-        await sendPasswordResetEmail(auth, correo);
-
-        $("#authError").innerHTML =
-          '<p class="msg">Te hemos enviado un correo para restablecer la contraseña.</p>';
-
-      } catch (error) {
-        mostrarError("#authError", error);
-      }
-    };
-  }
-}
-
-async function ejecutarAuth(accion) {
-  try {
-    await accion();
-  } catch (error) {
-    mostrarError("#authError", error);
-  }
-}
-
-/* -------------------------
-   VERIFICACIÓN DE CORREO
--------------------------- */
-
-function verifyBox() {
-  return `
-    <div class="card">
-      <h2>Verifica tu correo electrónico</h2>
-
-      <p class="auth-intro">
-        Para participar en el foro necesitamos que verifiques tu dirección
-        de correo electrónico.
-      </p>
-
-      <div id="verifyError"></div>
-
-      <div class="row">
-        <button id="sendVerify">Reenviar correo</button>
-        <button class="sec" id="refreshVerify">Ya lo he verificado</button>
-      </div>
-    </div>
-  `;
-}
-
-function bindVerify() {
-  const send = $("#sendVerify");
-  const refresh = $("#refreshVerify");
-
-  if (send) {
-    send.onclick = async () => {
-      try {
-        await sendEmailVerification(user);
-
-        $("#verifyError").innerHTML =
-          '<p class="msg">Correo de verificación enviado.</p>';
-
-      } catch (error) {
-        mostrarError("#verifyError", error);
-      }
-    };
-  }
-
-  if (refresh) {
-    refresh.onclick = async () => {
-      try {
-        await user.reload();
-        user = auth.currentUser;
-
-        renderSession();
-        route();
-
-      } catch (error) {
-        mostrarError("#verifyError", error);
-      }
-    };
-  }
-}
-
-/* -------------------------
-   NAVEGACIÓN
--------------------------- */
-
-function route() {
-  const hash = location.hash || "";
-
-  if (hash.startsWith("#hilo-")) {
-    viewThread(hash.replace("#hilo-", ""));
-  } else {
-    viewList();
-  }
-}
-
-window.addEventListener("hashchange", route);
-
-/* -------------------------
-   LISTADO DE TEMAS
--------------------------- */
-
-async function viewList() {
-  const app = $("#app");
-
-  app.innerHTML = `
-    ${!user ? loginPlegado() : ""}
-    ${user && !user.emailVerified ? verifyBox() : ""}
-    <div id="listContent">
-      <div class="card">
-        <h2>El tablón de nuestros pueblos</h2>
-        <p style="font-size:15px;color:var(--muted);line-height:1.7">
-          ¿Tienes una pregunta, algo que contar o un plan que compartir?
-          Este es el punto de encuentro de los vecinos de El Espinar,
-          San Rafael, La Estación y Los Ángeles.
-        </p>
-      </div>
-    </div>
-  `;
-
-  if (!user) bindAuth();
-  if (user && !user.emailVerified) bindVerify();
-
-  const puedeEscribir = user && user.emailVerified;
-
-  if (puedeEscribir) {
-    $("#listContent").insertAdjacentHTML("afterbegin", `
-      <details class="card">
-        <summary>＋ Escribir un tema</summary>
-
-        <div id="newError"></div>
-
-        <label for="newTitle">Título</label>
-        <input id="newTitle" maxlength="120" placeholder="¿De qué quieres hablar?">
-
-        <label for="newBody">Mensaje</label>
-        <textarea id="newBody" maxlength="5000" rows="5"
-          placeholder="Escribe aquí tu mensaje..."></textarea>
-
-        <label for="newNucleo">Localidad</label>
-        <select id="newNucleo">
-          <option value="espinar">El Espinar</option>
-          <option value="sanrafael">San Rafael</option>
-          <option value="estacion">La Estación</option>
-          <option value="lasr">Los Ángeles de San Rafael</option>
-        </select>
-
-        <label for="newCat">Categoría</label>
-        <select id="newCat">
-          ${Object.entries(CATS).map(([key, value]) =>
-            `<option value="${key}">${esc(value)}</option>`
-          ).join("")}
-        </select>
-
-        <div class="row" style="margin-top:12px">
-          <button id="publishThread">Publicar tema</button>
-        </div>
-      </details>
-    `);
-
-    $("#publishThread").onclick = publicarTema;
-  }
-
-  $("#listContent").insertAdjacentHTML("beforeend", `
-    <div class="card">
-      <h2>Buscar temas</h2>
-      <p class="auth-intro">
-        Puedes filtrar las conversaciones por localidad o por categoría.
-      </p>
-
-      <div class="filtro-t">Localidad</div>
-      <div class="chips" id="filterNucleo">
-        <button class="chip" data-value="todos" aria-pressed="true">Todas</button>
-        ${Object.entries(NUCLEOS).map(([key, value]) =>
-          `<button class="chip" data-value="${key}" aria-pressed="false">${esc(value)}</button>`
-        ).join("")}
-      </div>
-
-      <div class="filtro-t">Categoría</div>
-      <div class="chips" id="filterCat">
-        <button class="chip" data-value="todos" aria-pressed="true">Todas</button>
-        ${Object.entries(CATS).map(([key, value]) =>
-          `<button class="chip" data-value="${key}" aria-pressed="false">${esc(value)}</button>`
-        ).join("")}
-      </div>
-    </div>
-
-    <div id="lst">
-      <div class="empty-state">Cargando conversaciones…</div>
-    </div>
-  `);
-
-  let nucleoSeleccionado = "todos";
-  let categoriaSeleccionada = "todos";
-  let temas = [];
-
-  async function cargarTemas() {
-    try {
-      const consulta = query(
-        collection(db, "threads"),
-        orderBy("createdAt", "desc"),
-        limit(200)
-      );
-
-      const resultado = await getDocs(consulta);
-
-      temas = resultado.docs.map(documento => ({
-        id: documento.id,
-        ...documento.data()
-      }));
-
-      pintarTemas();
-
-    } catch (error) {
-      $("#lst").innerHTML = `
-        <div class="msg">
-          No se han podido cargar los temas. ${esc(errText(error))}
-        </div>
-      `;
-    }
-  }
-
-  function pintarTemas() {
-    const filtrados = temas.filter(tema => {
-      const coincideNucleo =
-        nucleoSeleccionado === "todos" ||
-        tema.nucleo === nucleoSeleccionado;
-
-      const coincideCategoria =
-        categoriaSeleccionada === "todos" ||
-        tema.categoria === categoriaSeleccionada;
-
-      return coincideNucleo && coincideCategoria;
-    });
-
-    if (!filtrados.length) {
-      $("#lst").innerHTML = `
-        <div class="empty-state">
-          No hay conversaciones en esta selección todavía.
-          <br>¡Puedes iniciar la primera!
-        </div>
-      `;
-      return;
-    }
-
-    const grupos = {};
-
-    filtrados.forEach(tema => {
-      const nucleo = tema.nucleo || "otros";
-      const categoria = tema.categoria || "general";
-
-      if (!grupos[nucleo]) grupos[nucleo] = {};
-      if (!grupos[nucleo][categoria]) grupos[nucleo][categoria] = [];
-
-      grupos[nucleo][categoria].push(tema);
-    });
-
-    let html = "";
-
-    Object.entries(grupos).forEach(([nucleo, categorias]) => {
-      html += `<h2 class="grupo">${esc(nucleosDe(nucleo))}</h2>`;
-
-      Object.entries(categorias).forEach(([categoria, lista]) => {
-        html += `<div class="subgrupo">${esc(catDe(categoria))}</div>`;
-
-        lista.forEach(tema => {
-          const nombre = tema.authorName || tema.nombre || "Usuario";
-          const fecha = fmt(tema.createdAt);
-          const color = etiqueta(categoria);
-
-          html += `
-            <a class="thread" href="#hilo-${encodeURIComponent(tema.id)}"
-               style="--c:${color}">
-              <div class="thread-meta">
-                <span class="cat" style="--c:${color}">
-                  ${esc(catDe(categoria))}
-                </span>
-                <span class="lugar">${esc(nucleosDe(nucleo))}</span>
-              </div>
-
-              <strong>${esc(tema.title || "Sin título")}</strong>
-
-              <div class="thread-meta">
-                <span class="author-avatar">
-                  ${esc(nombre.trim().charAt(0).toUpperCase() || "U")}
-                </span>
-                <span class="author-name">${esc(nombre)}</span>
-                <span class="post-date">${esc(fecha)}</span>
-              </div>
-            </a>
-          `;
-        });
-      });
-    });
-
-    $("#lst").innerHTML = html;
-  }
-
-  function configurarFiltros(contenedor, callback) {
-    contenedor.querySelectorAll("button").forEach(boton => {
-      boton.onclick = () => {
-        contenedor.querySelectorAll("button").forEach(b => {
-          b.setAttribute("aria-pressed", "false");
-        });
-
-        boton.setAttribute("aria-pressed", "true");
-        callback(boton.dataset.value);
-      };
-    });
-  }
-
-  configurarFiltros($("#filterNucleo"), valor => {
-    nucleoSeleccionado = valor;
-    pintarTemas();
-  });
-
-  configurarFiltros($("#filterCat"), valor => {
-    categoriaSeleccionada = valor;
-    pintarTemas();
-  });
-
-  await cargarTemas();
-}
-
-/* -------------------------
-   CREAR TEMA
--------------------------- */
-
-async function publicarTema() {
-  const titulo = $("#newTitle").value.trim();
-  const cuerpo = $("#newBody").value.trim();
-  const nucleo = $("#newNucleo").value;
-  const categoria = $("#newCat").value;
-
-  if (!titulo || !cuerpo) {
-    $("#newError").innerHTML =
-      '<p class="err">Escribe un título y un mensaje.</p>';
-    return;
-  }
-
-  if (!user || !user.emailVerified) {
-    $("#newError").innerHTML =
-      '<p class="err">Necesitas iniciar sesión y verificar tu correo.</p>';
-    return;
-  }
-
-  const boton = $("#publishThread");
-  boton.disabled = true;
-  boton.textContent = "Publicando…";
-
-  try {
-    const ref = await addDoc(collection(db, "threads"), {
-      title: titulo,
-      body: cuerpo,
-      nucleo,
-      categoria,
-      authorId: user.uid,
-      authorName: user.displayName || user.email || "Usuario",
-      createdAt: serverTimestamp()
-    });
-
-    location.hash = `hilo-${ref.id}`;
-
-  } catch (error) {
-    $("#newError").innerHTML =
-      `<p class="err">${esc(errText(error))}</p>`;
-
-    boton.disabled = false;
-    boton.textContent = "Publicar tema";
-  }
-}
-
-/* -------------------------
-   VER UNA CONVERSACIÓN
--------------------------- */
-
-async function viewThread(id) {
-  const app = $("#app");
-
-  app.innerHTML = `
-    <div class="row" style="margin-bottom:12px">
-      <button class="sec" id="backList">← Volver a los temas</button>
-    </div>
-    <div class="empty-state">Cargando conversación…</div>
-  `;
-
-  $("#backList").onclick = () => {
-    location.hash = "";
-  };
-
-  try {
-    const ref = doc(db, "threads", id);
-    const snap = await getDoc(ref);
-
-    if (!snap.exists()) {
-      app.innerHTML = `
-        <div class="msg">
-          Esta conversación no existe o ha sido eliminada.
-        </div>
-        <button class="sec" onclick="location.hash=''">Volver a los temas</button>
-      `;
-      return;
-    }
-
-    const tema = snap.data();
-
-    const postsQuery = query(
-      collection(db, "threads", id, "posts"),
-      orderBy("createdAt", "asc")
-    );
-
-    const postsSnap = await getDocs(postsQuery);
-
-    const posts = postsSnap.docs.map(documento => ({
-      id: documento.id,
-      ...documento.data()
-    }));
-
-    const nombre = tema.authorName || tema.nombre || "Usuario";
-    const color = etiqueta(tema.categoria);
-
-    app.innerHTML = `
-      <div class="row" style="margin-bottom:12px">
-        <button class="sec" id="backList">← Volver a los temas</button>
-      </div>
-
-      <article class="card thread-original" style="--c:${color}">
-        <div class="thread-meta">
-          <span class="cat" style="--c:${color}">
-            ${esc(catDe(tema.categoria))}
-          </span>
-          <span class="lugar">${esc(nucleosDe(tema.nucleo))}</span>
-        </div>
-
-        <h2>${esc(tema.title || "Sin título")}</h2>
-
-        <div class="author-row">
-          ${autor(nombre)}
-          <span class="post-date">${esc(fmt(tema.createdAt))}</span>
-        </div>
-
-        <div class="body">${textoConEnlaces(tema.body || "")}</div>
-
-        <div class="thread-actions">
-          <button class="link" id="reportThread">Denunciar tema</button>
-          ${user && (isMod || user.uid === tema.authorId)
-            ? '<button class="link" id="deleteThread">Eliminar tema</button>'
-            : ""}
-        </div>
-      </article>
-
-      <h3 class="reply-heading">
-        Respuestas (${posts.length})
-      </h3>
-
-      <div id="posts">
-        ${posts.length ? posts.map(post => {
-          const autorPost = post.authorName || post.nombre || "Usuario";
-
-          return `
-            <article class="post-card">
-              <div class="author-row">
-                ${autor(autorPost)}
-                <span class="post-date">${esc(fmt(post.createdAt))}</span>
-              </div>
-
-              <div class="body">${textoConEnlaces(post.body || "")}</div>
-
-              <div class="thread-actions">
-                <button class="link reportPost" data-id="${esc(post.id)}">
-                  Denunciar
-                </button>
-
-                ${user && (isMod || user.uid === post.authorId)
-                  ? `<button class="link deletePost" data-id="${esc(post.id)}">Eliminar</button>`
-                  : ""}
-              </div>
-            </article>
-          `;
-        }).join("") : `
-          <div class="empty-state">
-            Todavía no hay respuestas. ¡Anímate a participar!
-          </div>
-        `}
-      </div>
-
-      ${!user ? `
-        ${loginPlegado()}
-      ` : !user.emailVerified ? `
-        ${verifyBox()}
-      ` : `
-        <div class="card reply-form">
-          <h2>Escribe una respuesta</h2>
-          <div id="replyError"></div>
-
-          <textarea id="replyBody" maxlength="3000" rows="4"
-            placeholder="Escribe tu respuesta..."></textarea>
-
-          <div class="row">
-            <button id="sendReply">Publicar respuesta</button>
-          </div>
-        </div>
-      `}
-    `;
-
-    $("#backList").onclick = () => {
-      location.hash = "";
-    };
-
-    if (!user) bindAuth();
-    if (user && !user.emailVerified) bindVerify();
-
-    const sendReply = $("#sendReply");
-
-    if (sendReply) {
-      sendReply.onclick = () => publicarRespuesta(id);
-    }
-
-    $("#reportThread").onclick = () => denunciar(
-      "thread",
-      id,
-      id
-    );
-
-    const deleteThread = $("#deleteThread");
-
-    if (deleteThread) {
-      deleteThread.onclick = () => eliminarTema(id);
-    }
-
-    document.querySelectorAll(".reportPost").forEach(boton => {
-      boton.onclick = () => denunciar(
-        "post",
-        boton.dataset.id,
-        id
-      );
-    });
-
-    document.querySelectorAll(".deletePost").forEach(boton => {
-      boton.onclick = () => eliminarRespuesta(
-        id,
-        boton.dataset.id
-      );
-    });
-
-  } catch (error) {
-    app.innerHTML = `
-      <div class="msg">
-        No se ha podido cargar la conversación.
-        ${esc(errText(error))}
-      </div>
-    `;
-  }
-}
-
-/* -------------------------
-   PUBLICAR RESPUESTA
--------------------------- */
-
-async function publicarRespuesta(threadId) {
-  const cuerpo = $("#replyBody").value.trim();
-
-  if (!cuerpo) {
-    $("#replyError").innerHTML =
-      '<p class="err">Escribe algo antes de publicar.</p>';
-    return;
-  }
-
-  if (!user || !user.emailVerified) {
-    $("#replyError").innerHTML =
-      '<p class="err">Necesitas verificar tu correo para responder.</p>';
-    return;
-  }
-
-  const boton = $("#sendReply");
-  boton.disabled = true;
-  boton.textContent = "Publicando…";
-
-  try {
-    await addDoc(
-      collection(db, "threads", threadId, "posts"),
-      {
-        body: cuerpo,
-        authorId: user.uid,
-        authorName: user.displayName || user.email || "Usuario",
-        createdAt: serverTimestamp()
-      }
-    );
-
-    await viewThread(threadId);
-
-  } catch (error) {
-    $("#replyError").innerHTML =
-      `<p class="err">${esc(errText(error))}</p>`;
-
-    boton.disabled = false;
-    boton.textContent = "Publicar respuesta";
-  }
-}
-
-/* -------------------------
-   DENUNCIAS
--------------------------- */
-
-async function denunciar(tipo, elementoId, threadId) {
-  if (!user) {
-    alert("Necesitas iniciar sesión para denunciar.");
-    return;
-  }
-
-  const motivo = prompt(
-    "Indica brevemente el motivo de la denuncia:"
-  );
-
-  if (!motivo || !motivo.trim()) return;
-
-  try {
-    await addDoc(collection(db, "reports"), {
-      type: tipo,
-      elementId: elementoId,
-      threadId,
-      reason: motivo.trim(),
-      reporterId: user.uid,
-      createdAt: serverTimestamp(),
-      status: "pending"
-    });
-
-    alert("Gracias. Hemos recibido tu denuncia.");
-
-  } catch (error) {
-    alert("No se ha podido enviar la denuncia: " + errText(error));
-  }
-}
-
-/* -------------------------
-   ELIMINAR CONTENIDO
--------------------------- */
-
-async function eliminarTema(id) {
-  if (!user) return;
-
-  if (!confirm("¿Seguro que quieres eliminar este tema?")) return;
-
-  try {
-    await deleteDoc(doc(db, "threads", id));
-    location.hash = "";
-
-  } catch (error) {
-    alert("No se ha podido eliminar el tema: " + errText(error));
-  }
-}
-
-async function eliminarRespuesta(threadId, postId) {
-  if (!user) return;
-
-  if (!confirm("¿Seguro que quieres eliminar esta respuesta?")) return;
-
-  try {
-    await deleteDoc(
-      doc(db, "threads", threadId, "posts", postId)
-    );
-
-    await viewThread(threadId);
-
-  } catch (error) {
-    alert("No se ha podido eliminar la respuesta: " + errText(error));
-  }
-}
-
-/* -------------------------
-   INICIO
--------------------------- */
-
-renderSession();
-route();
-
-</script>
-
- <!-- MEJORAS DEL FORO: pegar todo este bloque justo antes de </body> -->
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
-<style>
-:root{--green:#1565d8;--green-dark:#0b3d86;--ink:#14233b;--muted:#4d5d78;--paper:#e6f0fd;--card:#fff;--line:#c9dcf5;--shadow:0 6px 18px rgba(11,61,134,.13)}
-body,button,input,textarea,select{font-family:'Figtree',sans-serif}
-.header{background:linear-gradient(160deg,#08306b,#1565d8 60%,#35b5f2);padding-top:34px}
-.header h1,h2,a.thread strong,.grupo,.reply-heading,details.card summary{font-family:'Figtree',sans-serif;font-weight:800;color:var(--green-dark)}
-.header h1{color:#fff;font-size:clamp(26px,7vw,36px)}
-.header p{font-size:17px;font-weight:600}
-.card{border-radius:18px}
-#listContent>.card h2{font-size:24px}
-.auth-intro,#listContent .card p{font-size:16px!important;color:var(--muted)}
-button{font-size:16px;min-height:46px}
-button.link{font-size:14px;min-height:36px;color:var(--muted)}
-input,textarea,select{font-size:17px;border:2px solid var(--line)}
-label,.filtro-t{font-size:15px;color:var(--ink)}
-button.sec,button.chip{color:var(--green-dark);border:2px solid var(--line)}
-button.sec:hover,button.chip:hover{background:#e6f0fd}
-button.chip[aria-pressed="true"]{background:var(--green);border-color:var(--green)}
-#fb,.auth-separator+.nada{display:none}
-details.card summary{justify-content:flex-start;font-size:19px;min-height:34px}
-details.card summary:after{margin-left:auto;font-size:28px;color:var(--green)}
-details.plegado,#listContent>details:not(#filtrar){background:linear-gradient(135deg,#1565d8,#0b3d86);border:0;color:#fff}
-details.plegado>summary,#listContent>details:not(#filtrar)>summary{color:#fff}
-details.plegado>summary:after,#listContent>details:not(#filtrar)>summary:after{color:#fff}
-details.plegado .auth-card,#listContent>details:not(#filtrar)[open]{background:#fff;color:var(--ink)}
-details.plegado .auth-card{border-radius:12px}
-#listContent>details:not(#filtrar)[open]>summary{color:var(--green-dark)}
-#listContent>details:not(#filtrar)[open]>summary:after{color:var(--green)}
-#filtrar svg{width:26px;height:26px;fill:var(--green)}
-.grupo{background:var(--green-dark);color:#fff;border:0;border-radius:12px;padding:10px 16px}
-.subgrupo{text-transform:none;letter-spacing:0;font-size:16px;color:var(--green-dark)}
-a.thread{border:1px solid var(--line);border-top:7px solid var(--c);border-radius:18px;box-shadow:var(--shadow)}
-a.thread strong{font-size:21px}
-.cat{background:var(--c);color:#111;border:0;font-size:14px}
-.lugar{font-size:14px;color:var(--green)}
-.author-avatar{background:var(--green);color:#fff;width:40px;height:40px;flex-basis:40px;font-size:18px}
-.author-name{font-size:16px;color:var(--ink)}
-.post-date{font-size:13px!important;color:var(--muted)}
-.body,.thread-original .body{font-size:18px;color:var(--ink)}
-.post-card:before{background:var(--green)}
-.footer{background:#08306b;color:#fff}
-.footer a{color:#9fdcff}
-[hidden]{display:none!important}
-.pueblo{display:flex;gap:10px;align-items:center;font-size:17px}
-.pueblo input{width:24px;height:24px}
-.foto{display:block;max-width:100%;border-radius:14px;margin-top:12px;white-space:normal}
-.sin-nombre #publishThread,.sin-nombre #sendReply{display:none}
-</style>
-<script type="module">
-import { getAuth, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getFirestore, collection, query, orderBy, limit, getDocs, doc, getDoc, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-
-const textos = {}, datos = {};
-const PUEBLOS = { espinar: "El Espinar", sanrafael: "San Rafael", estacion: "La Estación", lasr: "Los Ángeles de San Rafael" };
-const elegidos = new Set();
-const pueblosDe = t => t.nucleos || [t.nucleo];
-
-function ponLugar(caja, tema) {
-  const el = caja.querySelector(".lugar");
-  const texto = pueblosDe(tema).map(n => PUEBLOS[n] || n).join(", ");
-  if (el && el.textContent !== texto) el.textContent = texto;
-}
-const limpia = t => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-let busqueda = "";
-
-function filtrar() {
-  const lista = document.querySelector("#lst");
-  if (!lista) return;
-  const palabras = limpia(busqueda).split(/\s+/).filter(Boolean);
-  const temas = [...lista.querySelectorAll("a.thread")];
-  temas.forEach(t => {
-    const id = decodeURIComponent(t.getAttribute("href").replace("#hilo-", ""));
-    const donde = limpia(t.textContent + " " + (textos[id] || ""));
-    const tema = datos[id];
-    if (tema) ponLugar(t, tema);
-    const enPueblo = !elegidos.size || !tema || pueblosDe(tema).some(n => elegidos.has(n));
-    t.hidden = !enPueblo || !palabras.every(p => donde.includes(p));
-  });
-  // Oculta los encabezados que se quedan sin temas
-  lista.querySelectorAll(".grupo,.subgrupo").forEach(h => {
-    let n = h.nextElementSibling, hay = false;
-    while (n && !n.matches(".grupo") && !(h.matches(".subgrupo") && n.matches(".subgrupo"))) {
-      if (n.matches("a.thread") && !n.hidden) hay = true;
-      n = n.nextElementSibling;
-    }
-    h.hidden = !hay;
-  });
-  const aviso = document.querySelector("#sinResultados");
-  if (aviso) aviso.hidden = !((palabras.length || elegidos.size) && temas.length && temas.every(t => t.hidden));
-}
-
-// Pedir el nombre, para que nunca se publique el correo
-const auth = getAuth(getApp());
-let nombreAlta = "";
-
-async function guardarNombre(nombre) {
-  await updateProfile(auth.currentUser, { displayName: nombre });
-  await auth.currentUser.getIdToken(true);
-  document.body.classList.remove("sin-nombre");
-  document.querySelector("#pideNombre")?.remove();
-  const etiqueta = document.querySelector("#session .session-name");
-  if (etiqueta) etiqueta.textContent = nombre;
-}
-
-document.addEventListener("click", e => {
-  if (e.target.id === "signup") nombreAlta = document.querySelector("#nombreAlta")?.value.trim() || "";
-}, true);
-
-onAuthStateChanged(auth, async u => {
-  const falta = !!u && !u.displayName;
-  document.body.classList.toggle("sin-nombre", falta);
-  document.querySelector("#pideNombre")?.remove();
-  if (!falta) return;
-  if (nombreAlta) return guardarNombre(nombreAlta).catch(console.error);
-  document.querySelector("#app").insertAdjacentHTML("beforebegin", `
-    <div class="card" id="pideNombre">
-      <h2>¿Cómo te llamas?</h2>
-      <p class="auth-intro">Es el nombre que verán los vecinos. Hace falta para publicar.</p>
-      <input id="miNombre" maxlength="40" autocomplete="name" placeholder="Ej.: María García">
-      <button id="guardaNombre">Guardar mi nombre</button>
-      <p class="err" id="errNombre"></p>
-    </div>`);
-  document.querySelector("#guardaNombre").onclick = async () => {
-    const nombre = document.querySelector("#miNombre").value.trim();
-    const error = document.querySelector("#errNombre");
-    if (!nombre || nombre.includes("@")) return error.textContent = "Escribe tu nombre, no el correo.";
-    try { await guardarNombre(nombre); }
-    catch { error.textContent = "No se ha podido guardar. Inténtalo de nuevo."; }
-  };
-});
-
-function preparar() {
-  const correo = document.querySelector("#email");
-  if (correo && !document.querySelector("#nombreAlta")) {
-    document.querySelector("#signup").parentElement.insertAdjacentHTML("beforebegin",
-      '<label for="nombreAlta">Tu nombre (solo si vas a crear una cuenta)</label><input id="nombreAlta" maxlength="40" autocomplete="name">');
-  }
-  const intro = document.querySelector(".auth-card .auth-intro");
-  if (intro && intro.textContent.includes("Facebook")) {
-    intro.textContent = "Para leer no necesitas registrarte. Para publicar o responder, entra con Google o con tu correo.";
-  }
-  const chips = document.querySelector("#filterNucleo");
-  if (chips && !document.querySelector("#filtrar")) {
-    const vieja = chips.closest(".card");
-    const caja = document.createElement("details");
-    caja.id = "filtrar";
-    caja.className = "card";
-    caja.innerHTML = `<summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 8.5V20l-4-2v-5.5z"/></svg>Filtrar</summary>
-      <label for="buscar">Buscar por palabra o por nombre de vecino</label>
-      <input id="buscar" type="search" placeholder="Ej.: autobús, perro, María">`;
-    vieja.querySelectorAll(".filtro-t,.chips").forEach(e => caja.append(e));
-    vieja.replaceWith(caja);
-    caja.insertAdjacentHTML("afterend", '<div id="sinResultados" class="empty-state" hidden>No hay temas con esa búsqueda. Prueba con otra palabra.</div>');
-    busqueda = "";
-    elegidos.clear();
-    caja.querySelector("#buscar").oninput = e => { busqueda = e.target.value; filtrar(); };
-    cargarTextos();
-  }
-  const boton = document.querySelector("#publishThread");
-  if (boton && !document.querySelector("#newFoto")) {
-    const select = document.querySelector("#newNucleo");
-    select.hidden = true;
-    document.querySelector('label[for="newNucleo"]').textContent = "¿Para qué pueblos? Puedes marcar varios";
-    select.insertAdjacentHTML("afterend", Object.entries(PUEBLOS).map(([k, v]) =>
-      `<label class="pueblo"><input type="checkbox" name="pueblo" value="${k}">${v}</label>`).join(""));
-    boton.parentElement.insertAdjacentHTML("beforebegin",
-      '<p class="auth-intro">Para poner un enlace, pégalo dentro del mensaje.</p><label for="newFoto">Foto (opcional)</label><input id="newFoto" type="file" accept="image/*">');
-  }
-  verTema();
-  filtrar();
-}
-
-// Foto y pueblos dentro de un tema abierto
-async function verTema() {
-  const caja = document.querySelector(".thread-original");
-  if (!caja || caja.dataset.visto) return;
-  caja.dataset.visto = "1";
-  const snap = await getDoc(doc(getFirestore(getApp()), "threads", location.hash.replace("#hilo-", "")));
-  if (!snap.exists()) return;
-  const tema = snap.data();
-  ponLugar(caja, tema);
-  if (tema.image?.startsWith("data:image/jpeg")) {
-    const img = new Image();
-    img.src = tema.image;
-    img.alt = "Foto del tema";
-    img.className = "foto";
-    caja.querySelector(".body").after(img);
-  }
-}
-
-// Reduce la foto para que quepa en la base de datos
+const conEnlaces = x => esc(x).replace(/(https?:\/\/|www\.)[^\s<]+/g, u => `<a href="${u.startsWith('www.') ? 'https://' : ''}${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+const limpia = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const autor = () => ({authorId: user.uid, authorName: user.displayName, createdAt: serverTimestamp()});
 async function reducir(archivo) {
   const foto = await createImageBitmap(archivo);
   let lado = 1200, salida;
   do {
-    const escala = Math.min(1, lado / Math.max(foto.width, foto.height));
-    const lienzo = document.createElement("canvas");
-    lienzo.width = foto.width * escala;
-    lienzo.height = foto.height * escala;
-    lienzo.getContext("2d").drawImage(foto, 0, 0, lienzo.width, lienzo.height);
-    salida = lienzo.toDataURL("image/jpeg", 0.7);
-    lado *= 0.8;
+    const k = Math.min(1, lado / Math.max(foto.width, foto.height)), c = document.createElement('canvas');
+    c.width = foto.width * k; c.height = foto.height * k;
+    c.getContext('2d').drawImage(foto, 0, 0, c.width, c.height);
+    salida = c.toDataURL('image/jpeg', 0.7); lado *= 0.8;
   } while (salida.length > 250000);
   return salida;
 }
-
-async function publicar(boton) {
-  const titulo = document.querySelector("#newTitle").value.trim();
-  const cuerpo = document.querySelector("#newBody").value.trim().replace(/(^|\s)www\./g, "$1https://www.");
-  const nucleos = [...document.querySelectorAll('[name="pueblo"]:checked')].map(c => c.value);
-  if (!titulo || !cuerpo || !nucleos.length) return alert("Falta el título, el mensaje o marcar algún pueblo.");
-  boton.disabled = true;
-  boton.textContent = "Publicando…";
-  try {
-    await auth.currentUser.reload();
-    await auth.currentUser.getIdToken(true);
-    const u = auth.currentUser;
-    const tema = { title: titulo, body: cuerpo, nucleo: nucleos[0], nucleos,
-      categoria: document.querySelector("#newCat").value,
-      authorId: u.uid, authorName: u.displayName || "Vecino", createdAt: serverTimestamp() };
-    const archivo = document.querySelector("#newFoto").files[0];
-    if (archivo) tema.image = await reducir(archivo);
-    const ref = await addDoc(collection(getFirestore(getApp()), "threads"), tema);
-    location.hash = `hilo-${ref.id}`;
-  } catch (error) {
-    alert("No se ha podido publicar: " + (error.code || error.message));
-    boton.disabled = false;
-    boton.textContent = "Publicar tema";
-  }
+const nameBox = () => `<div class="card"><h2>¿Cómo te llamas?</h2><p class="meta">Es el nombre que verán los vecinos.</p><input id="mn" maxlength="40" autocomplete="name"><p class="err" id="ne"></p><button id="gn">Guardar mi nombre</button></div>`;
+function bindName() {
+  const b = $('#gn'); if (!b) return;
+  b.onclick = async () => {
+    const n = $('#mn').value.trim();
+    if (n.length < 2 || n.includes('@')) return $('#ne').textContent = 'Escribe tu nombre, no el correo.';
+    try { await updateProfile(user, {displayName: n}); await user.getIdToken(true); renderSession(); route(); }
+    catch (e) { $('#ne').textContent = errText(e); }
+  };
+}
+function bindAuth() {
+  const go = async fn => { authMsg = ''; try { await fn(); } catch (e) { authMsg = errText(e); route(); } };
+  $('#g').onclick = () => go(() => signInWithPopup(auth, new GoogleAuthProvider()));
+  $('#li').onclick = () => go(() => signInWithEmailAndPassword(auth, $('#em').value.trim(), $('#pw').value));
+  $('#su').onclick = () => go(async () => {
+    const n = $('#nm').value.trim();
+    if (n.length < 2) { authMsg = 'Escribe tu nombre para crear la cuenta.'; return route(); }
+    const c = await createUserWithEmailAndPassword(auth, $('#em').value.trim(), $('#pw').value);
+    await updateProfile(c.user, {displayName: n});
+    await sendEmailVerification(c.user);
+    await c.user.getIdToken(true);
+    authMsg = ''; renderSession(); route();
+  });
+  $('#rp').onclick = () => go(async () => {
+    await sendPasswordResetEmail(auth, $('#em').value.trim());
+    authMsg = 'Te hemos enviado un correo para restablecer la contraseña.'; route();
+  });
 }
 
-// Sustituye al publicar y al filtro de pueblos originales
-document.addEventListener("click", e => {
-  const publica = e.target.closest("#publishThread");
-  const chip = e.target.closest("#filterNucleo button");
-  if (!publica && !chip) return;
-  e.stopPropagation();
-  if (publica) return publicar(publica);
-  const valor = chip.dataset.value;
-  if (valor === "todos") elegidos.clear();
-  else if (!elegidos.delete(valor)) elegidos.add(valor);
-  document.querySelectorAll("#filterNucleo button").forEach(b =>
-    b.setAttribute("aria-pressed", String(b.dataset.value === "todos" ? !elegidos.size : elegidos.has(b.dataset.value))));
-  filtrar();
-}, true);
-
-// Para buscar también dentro del mensaje de cada tema
-async function cargarTextos() {
-  try {
-    const r = await getDocs(query(collection(getFirestore(getApp()), "threads"), orderBy("createdAt", "desc"), limit(200)));
-    r.forEach(d => { datos[d.id] = d.data(); textos[d.id] = d.data().body; });
-    filtrar();
-  } catch (error) {
-    console.error(error);
-  }
+function verifyBox() {
+  return `<div class="msg">Falta verificar tu correo. Revisa tu bandeja (y el spam) y pulsa el enlace.
+  <div class="row" style="margin-top:8px"><button class="sec" id="rv">Ya lo he verificado</button><button class="link" id="rs">Reenviar correo</button></div></div>`;
+}
+function bindVerify() {
+  const rv = $('#rv'); if (!rv) return;
+  rv.onclick = async () => { await user.reload(); await user.getIdToken(true); route(); };
+  $('#rs').onclick = async () => { await sendEmailVerification(user); alert('Correo enviado.'); };
 }
 
-new MutationObserver(preparar).observe(document.querySelector("#app"), { childList: true, subtree: true });
-preparar();
+async function viewList() {
+  const a = $('#app');
+  let h = '';
+  if (!user) h += `${loginPlegado('Entrar para escribir')}`;
+  else if (!user.emailVerified) h += verifyBox();
+  else if (!user.displayName) h += nameBox();
+  else h += `<details class="card"><summary>✏️ Escribir un tema</summary>
+    <select id="tc" aria-label="Temática"><option value="">Elige una temática…</option>${CATS.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('')}</select>
+    <input id="tt" maxlength="120" placeholder="Título"><textarea id="tb" rows="4" maxlength="5000" placeholder="Escribe tu mensaje"></textarea>
+    <fieldset><legend>¿A qué núcleos afecta?</legend><div class="checks"><label><input type="checkbox" id="todos">Todos</label>${NUCLEOS.map(n => `<label><input type="checkbox" name="nuc" value="${n.id}">${n.nombre}</label>`).join('')}</div></fieldset>
+    <label>Foto (opcional)<input id="tf" type="file" accept="image/*"></label>
+    <p class="err" id="te" role="alert"></p><button id="tn">Publicar tema</button></details>`;
+  h += '<details class="card plegado"><summary id="fs">🔎 Filtrar</summary><label>Buscar por palabra o vecino<input id="buscar" type="search"></label><p class="filtro-t">Núcleo</p><div class="chips" id="chipsN"></div><p class="filtro-t">Temática</p><div class="chips" id="chips"></div></details><div id="lst"><p class="meta">Cargando…</p></div>';
+  a.innerHTML = h;
+  if (!user) bindAuth(); else { bindVerify(); bindName(); }
+  const tc = $('#tc'), chips = $('#chips'), lst = $('#lst');
+  if (tc) tc.value = filtro;
+  const checks = [...a.querySelectorAll('[name="nuc"]')], todos = $('#todos');
+  if (todos) {
+    checks.forEach(c => { c.checked = filtroN.has(c.value); c.onchange = () => todos.checked = checks.every(x => x.checked); });
+    todos.onchange = () => checks.forEach(c => c.checked = todos.checked);
+  }
+  const tn = $('#tn');
+  if (tn) tn.onclick = async () => {
+    const category = tc.value, title = $('#tt').value.trim(), body = $('#tb').value.trim();
+    const nucleos = checks.filter(c => c.checked).map(c => c.value);
+    if (!category || !nucleos.length || title.length < 3 || !body) { $('#te').textContent = 'Elige temática y al menos un núcleo, y escribe un título y un mensaje.'; return; }
+    tn.disabled = true;
+    try {
+      await user.getIdToken(true);
+      const tema = {categoria: category, nucleo: nucleos[0], nucleos, title, body, ...autor()};
+      const archivo = $('#tf').files[0];
+      if (archivo) tema.image = await reducir(archivo);
+      const r = await addDoc(collection(db, 'threads'), tema);
+      location.hash = '#hilo-' + r.id;
+    } catch (e) { $('#te').textContent = errText(e); tn.disabled = false; }
+  };
+  try {
+    const s = await getDocs(query(collection(db, 'threads'), orderBy('createdAt', 'desc'), limit(200)));
+    const temas = s.docs.map(d => ({id: d.id, ...d.data()}));
+    const pintar = () => {
+      const palabras = limpia(busqueda).split(/\s+/).filter(Boolean);
+      const enN = temas.filter(t => (!filtroN.size || nucleosDe(t).some(n => filtroN.has(n))) && palabras.every(w => limpia(`${t.title} ${t.body} ${t.authorName}`).includes(w)));
+      const boton = (c, activo, extra) => `<button class="chip" data-id="${c.id}" aria-pressed="${activo === c.id}">${c.nombre}${extra}</button>`;
+      const cn = $('#chipsN');
+      cn.innerHTML = [{id: '', nombre: 'Todos'}, ...NUCLEOS].map(n => boton(n, (n.id ? filtroN.has(n.id) : !filtroN.size) ? n.id : null, '')).join('');
+      chips.innerHTML = [{id: '', nombre: 'Todas'}, ...CATS].map(c => boton(c, filtro, ` (${enN.filter(t => !c.id || catDe(t.categoria).id === c.id).length})`)).join('');
+      const ver = enN.filter(t => !filtro || catDe(t.categoria).id === filtro);
+      const fila = t => `<a class="card thread" style="--c:${catDe(t.categoria).color}" href="#hilo-${t.id}">${etiqueta(t.categoria)}${lugar(t)}<strong>${esc(t.title)}</strong><div class="meta">${esc(t.authorName)} · ${fmt(t.createdAt)}</div></a>`;
+      const agrupar = () => [{id: '', nombre: 'Todo el municipio'}, ...NUCLEOS].map(n => {
+        /* Los de todo el municipio van solo en su grupo; los de varios núcleos, en cada uno */
+        const suyos = ver.filter(t => { const ids = nucleosDe(t), todos = ids.length === NUCLEOS.length; return n.id ? !todos && ids.includes(n.id) : todos; });
+        if (!suyos.length) return '';
+        return `<h2 class="grupo">${n.nombre}</h2>` + CATS.map(c => {
+          const l = suyos.filter(t => catDe(t.categoria).id === c.id);
+          return l.length ? `<p class="subgrupo">${c.nombre}</p>${l.map(fila).join('')}` : '';
+        }).join('');
+      }).join('');
+      const activos = [...NUCLEOS.filter(n => filtroN.has(n.id)), busqueda && {nombre: `“${busqueda}”`}, CATS.find(c => c.id === filtro)].flat().filter(Boolean).map(x => x.nombre);
+      $('#fs').textContent = activos.length ? `🔎 Filtrando: ${activos.join(' + ')}` : '🔎 Filtrar';
+      lst.innerHTML = !ver.length ? '<p class="meta">Aún no hay temas aquí. Sé la primera persona en escribir.</p>'
+        : activos.length ? ver.map(fila).join('') : agrupar();
+      cn.querySelectorAll('button').forEach(x => x.onclick = () => { const v = x.dataset.id; if (!v) filtroN.clear(); else if (!filtroN.delete(v)) filtroN.add(v); pintar(); });
+      chips.querySelectorAll('button').forEach(x => x.onclick = () => { filtro = x.dataset.id; if (tc) tc.value = filtro; pintar(); });
+    };
+    $('#buscar').value = busqueda;
+    $('#buscar').oninput = e => { busqueda = e.target.value; pintar(); };
+    pintar();
+  } catch (e) { lst.innerHTML = '<p class="err">No se han podido cargar los temas.</p>'; }
+}
+
+async function viewThread(id) {
+  const a = $('#app');
+  a.innerHTML = '<p class="meta">Cargando…</p>';
+  try {
+    const ts = await getDoc(doc(db, 'threads', id));
+    if (!ts.exists()) { a.innerHTML = '<p>Este tema no existe o ha sido eliminado. <a href="#">Volver</a></p>'; return; }
+    const t = ts.data();
+    const ps = await getDocs(query(collection(db, 'threads', id, 'posts'), orderBy('createdAt', 'asc'), limit(200)));
+    const tools = (uid, pid) => `<div class="row">${user && user.emailVerified && uid !== user.uid ? `<button class="link" data-rep="${pid}">Reportar</button>` : ''}${user && (uid === user.uid || isMod) ? `<button class="link" data-del="${pid}">Borrar</button>` : ''}</div>`;
+    let h = `<p><a href="#">← Todos los temas</a></p>
+      <div class="card">${etiqueta(t.categoria)}${lugar(t)}<h2 style="margin-top:10px">${esc(t.title)}</h2><div class="meta">${esc(t.authorName)} · ${fmt(t.createdAt)}</div><div class="body">${conEnlaces(t.body)}</div>${t.image?.startsWith('data:image/jpeg;base64,') ? `<img class="foto" alt="Foto del tema" src="${esc(t.image)}">` : ''}${tools(t.authorId, '')}</div>`;
+    h += ps.docs.map(d => { const p = d.data(); return `<div class="card"><div class="meta">${esc(p.authorName)} · ${fmt(p.createdAt)}</div><div class="body">${conEnlaces(p.body)}</div>${tools(p.authorId, d.id)}</div>`; }).join('');
+    if (!user) h += loginPlegado('Entrar para responder');
+    else if (!user.emailVerified) h += verifyBox();
+  else if (!user.displayName) h += nameBox();
+    else h += `<div class="card"><h2>Responder</h2><textarea id="rb" rows="3" maxlength="3000" placeholder="Escribe tu respuesta"></textarea><p class="err" id="re" role="alert"></p><button id="rn">Publicar respuesta</button></div>`;
+    a.innerHTML = h;
+    if (!user) bindAuth(); else { bindVerify(); bindName(); }
+    const rn = $('#rn');
+    if (rn) rn.onclick = async () => {
+      const body = $('#rb').value.trim(); if (!body) return;
+      try { await user.getIdToken(true); await addDoc(collection(db, 'threads', id, 'posts'), {body, ...autor()}); viewThread(id); }
+      catch (e) { $('#re').textContent = errText(e); }
+    };
+    a.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      const pid = b.dataset.del;
+      if (!confirm(pid ? '¿Borrar esta respuesta?' : '¿Borrar el tema entero?')) return;
+      try {
+        if (pid) { await deleteDoc(doc(db, 'threads', id, 'posts', pid)); viewThread(id); }
+        else { await deleteDoc(doc(db, 'threads', id)); location.hash = ''; }
+      } catch (e) { alert(errText(e)); }
+    });
+    a.querySelectorAll('[data-rep]').forEach(b => b.onclick = async () => {
+      const reason = prompt('¿Por qué quieres reportar este mensaje?'); if (!reason) return;
+      try { await addDoc(collection(db, 'reports'), {type: b.dataset.rep ? 'post' : 'thread', elementId: b.dataset.rep || id, threadId: id, reason: reason.slice(0, 1000), reporterId: user.uid, status: 'pending', createdAt: serverTimestamp()}); alert('Gracias. Un moderador lo revisará.'); }
+      catch (e) { alert(errText(e)); }
+    });
+  } catch (e) { a.innerHTML = '<p class="err">No se ha podido cargar el tema. <a href="#">Volver</a></p>'; }
+}
 </script>
 </body>
 </html>
