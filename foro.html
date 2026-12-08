@@ -1621,5 +1621,167 @@ renderSession();
 route();
 
 </script>
+
+  <!-- MEJORAS DEL FORO: pegar todo este bloque justo antes de </body> -->
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--green:#1565d8;--green-dark:#0b3d86;--ink:#14233b;--muted:#4d5d78;--paper:#e6f0fd;--card:#fff;--line:#c9dcf5;--shadow:0 6px 18px rgba(11,61,134,.13)}
+body,button,input,textarea,select{font-family:'Figtree',sans-serif}
+.header{background:linear-gradient(160deg,#08306b,#1565d8 60%,#35b5f2);padding-top:34px}
+.header h1,h2,a.thread strong,.grupo,.reply-heading,details.card summary{font-family:'Figtree',sans-serif;font-weight:800;color:var(--green-dark)}
+.header h1{color:#fff;font-size:clamp(26px,7vw,36px)}
+.header p{font-size:17px;font-weight:600}
+.card{border-radius:18px}
+#listContent>.card h2{font-size:24px}
+.auth-intro,#listContent .card p{font-size:16px!important;color:var(--muted)}
+button{font-size:16px;min-height:46px}
+button.link{font-size:14px;min-height:36px;color:var(--muted)}
+input,textarea,select{font-size:17px;border:2px solid var(--line)}
+label,.filtro-t{font-size:15px;color:var(--ink)}
+button.sec,button.chip{color:var(--green-dark);border:2px solid var(--line)}
+button.sec:hover,button.chip:hover{background:#e6f0fd}
+button.chip[aria-pressed="true"]{background:var(--green);border-color:var(--green)}
+#fb,.auth-separator+.nada{display:none}
+details.card summary{justify-content:flex-start;font-size:19px;min-height:34px}
+details.card summary:after{margin-left:auto;font-size:28px;color:var(--green)}
+details.plegado,#listContent>details:not(#filtrar){background:linear-gradient(135deg,#1565d8,#0b3d86);border:0;color:#fff}
+details.plegado>summary,#listContent>details:not(#filtrar)>summary{color:#fff}
+details.plegado>summary:after,#listContent>details:not(#filtrar)>summary:after{color:#fff}
+details.plegado .auth-card,#listContent>details:not(#filtrar)[open]{background:#fff;color:var(--ink)}
+details.plegado .auth-card{border-radius:12px}
+#listContent>details:not(#filtrar)[open]>summary{color:var(--green-dark)}
+#listContent>details:not(#filtrar)[open]>summary:after{color:var(--green)}
+#filtrar svg{width:26px;height:26px;fill:var(--green)}
+.grupo{background:var(--green-dark);color:#fff;border:0;border-radius:12px;padding:10px 16px}
+.subgrupo{text-transform:none;letter-spacing:0;font-size:16px;color:var(--green-dark)}
+a.thread{border:1px solid var(--line);border-top:7px solid var(--c);border-radius:18px;box-shadow:var(--shadow)}
+a.thread strong{font-size:21px}
+.cat{background:var(--c);color:#111;border:0;font-size:14px}
+.lugar{font-size:14px;color:var(--green)}
+.author-avatar{background:var(--green);color:#fff;width:40px;height:40px;flex-basis:40px;font-size:18px}
+.author-name{font-size:16px;color:var(--ink)}
+.post-date{font-size:13px!important;color:var(--muted)}
+.body,.thread-original .body{font-size:18px;color:var(--ink)}
+.post-card:before{background:var(--green)}
+.footer{background:#08306b;color:#fff}
+.footer a{color:#9fdcff}
+[hidden]{display:none!important}
+.sin-nombre #publishThread,.sin-nombre #sendReply{display:none}
+</style>
+<script type="module">
+import { getAuth, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getFirestore, collection, query, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const textos = {};
+const limpia = t => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+let busqueda = "";
+
+function filtrar() {
+  const lista = document.querySelector("#lst");
+  if (!lista) return;
+  const palabras = limpia(busqueda).split(/\s+/).filter(Boolean);
+  const temas = [...lista.querySelectorAll("a.thread")];
+  temas.forEach(t => {
+    const id = decodeURIComponent(t.getAttribute("href").replace("#hilo-", ""));
+    const donde = limpia(t.textContent + " " + (textos[id] || ""));
+    t.hidden = !palabras.every(p => donde.includes(p));
+  });
+  // Oculta los encabezados que se quedan sin temas
+  lista.querySelectorAll(".grupo,.subgrupo").forEach(h => {
+    let n = h.nextElementSibling, hay = false;
+    while (n && !n.matches(".grupo") && !(h.matches(".subgrupo") && n.matches(".subgrupo"))) {
+      if (n.matches("a.thread") && !n.hidden) hay = true;
+      n = n.nextElementSibling;
+    }
+    h.hidden = !hay;
+  });
+  const aviso = document.querySelector("#sinResultados");
+  if (aviso) aviso.hidden = !(palabras.length && temas.length && temas.every(t => t.hidden));
+}
+
+// Pedir el nombre, para que nunca se publique el correo
+const auth = getAuth(getApp());
+let nombreAlta = "";
+
+async function guardarNombre(nombre) {
+  await updateProfile(auth.currentUser, { displayName: nombre });
+  await auth.currentUser.getIdToken(true);
+  document.body.classList.remove("sin-nombre");
+  document.querySelector("#pideNombre")?.remove();
+  const etiqueta = document.querySelector("#session .session-name");
+  if (etiqueta) etiqueta.textContent = nombre;
+}
+
+document.addEventListener("click", e => {
+  if (e.target.id === "signup") nombreAlta = document.querySelector("#nombreAlta")?.value.trim() || "";
+}, true);
+
+onAuthStateChanged(auth, async u => {
+  const falta = !!u && !u.displayName;
+  document.body.classList.toggle("sin-nombre", falta);
+  document.querySelector("#pideNombre")?.remove();
+  if (!falta) return;
+  if (nombreAlta) return guardarNombre(nombreAlta).catch(console.error);
+  document.querySelector("#app").insertAdjacentHTML("beforebegin", `
+    <div class="card" id="pideNombre">
+      <h2>¿Cómo te llamas?</h2>
+      <p class="auth-intro">Es el nombre que verán los vecinos. Hace falta para publicar.</p>
+      <input id="miNombre" maxlength="40" autocomplete="name" placeholder="Ej.: María García">
+      <button id="guardaNombre">Guardar mi nombre</button>
+      <p class="err" id="errNombre"></p>
+    </div>`);
+  document.querySelector("#guardaNombre").onclick = async () => {
+    const nombre = document.querySelector("#miNombre").value.trim();
+    const error = document.querySelector("#errNombre");
+    if (!nombre || nombre.includes("@")) return error.textContent = "Escribe tu nombre, no el correo.";
+    try { await guardarNombre(nombre); }
+    catch { error.textContent = "No se ha podido guardar. Inténtalo de nuevo."; }
+  };
+});
+
+function preparar() {
+  const correo = document.querySelector("#email");
+  if (correo && !document.querySelector("#nombreAlta")) {
+    document.querySelector("#signup").parentElement.insertAdjacentHTML("beforebegin",
+      '<label for="nombreAlta">Tu nombre (solo si vas a crear una cuenta)</label><input id="nombreAlta" maxlength="40" autocomplete="name">');
+  }
+  const intro = document.querySelector(".auth-card .auth-intro");
+  if (intro && intro.textContent.includes("Facebook")) {
+    intro.textContent = "Para leer no necesitas registrarte. Para publicar o responder, entra con Google o con tu correo.";
+  }
+  const chips = document.querySelector("#filterNucleo");
+  if (chips && !document.querySelector("#filtrar")) {
+    const vieja = chips.closest(".card");
+    const caja = document.createElement("details");
+    caja.id = "filtrar";
+    caja.className = "card";
+    caja.innerHTML = `<summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 8.5V20l-4-2v-5.5z"/></svg>Filtrar</summary>
+      <label for="buscar">Buscar por palabra o por nombre de vecino</label>
+      <input id="buscar" type="search" placeholder="Ej.: autobús, perro, María">`;
+    vieja.querySelectorAll(".filtro-t,.chips").forEach(e => caja.append(e));
+    vieja.replaceWith(caja);
+    caja.insertAdjacentHTML("afterend", '<div id="sinResultados" class="empty-state" hidden>No hay temas con esa búsqueda. Prueba con otra palabra.</div>');
+    busqueda = "";
+    caja.querySelector("#buscar").oninput = e => { busqueda = e.target.value; filtrar(); };
+    cargarTextos();
+  }
+  filtrar();
+}
+
+// Para buscar también dentro del mensaje de cada tema
+async function cargarTextos() {
+  try {
+    const r = await getDocs(query(collection(getFirestore(getApp()), "threads"), orderBy("createdAt", "desc"), limit(200)));
+    r.forEach(d => textos[d.id] = d.data().body);
+    filtrar();
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+new MutationObserver(preparar).observe(document.querySelector("#app"), { childList: true, subtree: true });
+preparar();
+</script>
 </body>
 </html>
