@@ -19,9 +19,15 @@ button{border:1px solid transparent;border-radius:6px;padding:10px 15px;min-heig
 @media(prefers-reduced-motion:no-preference){.thread-card-wrap:hover{background:var(--green-soft)}details[open]>:not(summary){animation:appear .18s ease-out}@keyframes appear{from{opacity:.65;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 [hidden]{display:none!important}.forum-toolbar{display:grid;grid-template-columns:1.35fr 1fr;gap:10px;margin:16px 0}.forum-toolbar button{border-radius:999px;min-height:48px;padding:10px 12px;font-size:1rem}.forum-toolbar #openCompose{background:#176344;color:#fff}.forum-toolbar #openCompose:hover{background:#104b33}.forum-toolbar #openFilters{background:#e5b85f;color:#30220b;border-color:#c89a43}.forum-toolbar #openFilters:hover{background:#f1ca80}.forum-toolbar button[aria-expanded=true]{outline:2px solid var(--focus);outline-offset:2px}.action-panel{margin:12px 0 20px}.grupo{margin:26px 0 14px;background:var(--green-soft);border-bottom:0;border-radius:4px;padding:10px 12px}.thread-card-wrap{margin:0 0 14px;border:1px solid var(--line);border-left:4px solid var(--green);border-radius:7px;box-shadow:0 2px 3px #0000000b}.thread-card-wrap a.thread{border:0;padding:13px 15px 8px}.thread strong{margin:0 0 7px;font-size:1.2rem;line-height:1.35}.thread-card-wrap .thread-footer{background:var(--paper);padding:4px 12px;gap:4px 10px}.thread-footer .author-avatar{display:none}.thread-footer .author-link{padding:5px 3px;min-height:40px}.thread-footer .post-date{font-size:.875rem}.cat{font-size:.85rem;font-weight:600;background:transparent;padding:0 6px}.thread-original .thread-top{margin-bottom:12px}.thread-original h2{margin-top:0}.post-card{margin-bottom:16px}.plegado{padding:12px 16px}.plegado summary{font-size:1rem}@media(max-width:360px){.forum-toolbar{gap:6px}.forum-toolbar button{font-size:.9rem;padding:8px 5px}}@media(prefers-reduced-motion:no-preference){.action-panel:not([hidden]){animation:appear .18s ease-out}}
+
+/* Jerarquía visual: el color identifica secciones, no cada etiqueta. */
+.header-inner:first-child{flex-wrap:nowrap}.header-logo-link{min-width:0;gap:9px}.header h1{font-size:clamp(20px,5vw,30px)}.header-bandera{flex-shrink:0}.theme-toggle{width:44px;height:44px;min-width:44px;flex:0 0 44px;padding:0;display:grid;place-items:center;border:0!important;border-radius:50%}.theme-toggle:hover{background:#ffffff20!important}.theme-toggle svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.grupo{font-size:1.5rem;line-height:1.25;margin:32px 0 13px;padding:11px 14px;background:var(--green-soft);color:var(--green-dark);border:0;border-radius:5px;display:flex;align-items:center;gap:10px}.grupo::before{content:'';width:12px;height:12px;border-radius:50%;background:var(--g,var(--green));flex-shrink:0}.thread-card-wrap{margin:0 0 13px 15px;border:1px solid var(--line);border-radius:6px;box-shadow:none}.thread-card-wrap:hover{border-color:var(--line)}a.thread,.thread-card-wrap a.thread{border-left:0}.thread strong{font-size:1.125rem;font-weight:650;line-height:1.4}.cat{border:0;padding:0;background:none;color:var(--muted);font-size:.875rem;font-weight:400}.thread-original{border-top:1px solid var(--line)}.post-card,.intro-card{border-left:1px solid var(--line)}.thread-card-wrap .thread-footer{background:var(--paper)}
+.account-menu{position:relative}.account-menu summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font-weight:650;overflow-wrap:anywhere}.account-menu summary::-webkit-details-marker{display:none}.account-menu summary::after{content:'⌄';margin-left:5px}.account-options{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:190px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px;box-shadow:0 5px 16px #0002}.account-options button{display:block;width:100%;text-align:left;background:transparent;color:var(--ink);border:0}.account-options button:hover{background:var(--green-soft)}.profile-email{overflow-wrap:anywhere}.profile-card .row{margin-top:16px}.profile-card h2{margin-bottom:14px}.profile-card label{margin-top:12px}
+@media(max-width:560px){.grupo{font-size:1.35rem}.thread-card-wrap{margin-left:8px}.thread strong{font-size:1.0625rem}.header-bandera{width:34px;height:34px}.header-inner:first-child{gap:6px}}
 </style>
 <script>
-(()=>{const root=document.documentElement;const media=matchMedia('(prefers-color-scheme: dark)');let choice;try{choice=localStorage.getItem('infoespinar-theme')}catch{};function apply(){const dark=(choice|| (media.matches?'dark':'light'))==='dark';root.dataset.theme=dark?'dark':'light';const btn=document.getElementById('themeToggle');if(btn){btn.textContent=dark?'Modo claro':'Modo oscuro';btn.setAttribute('aria-pressed',String(dark));}document.querySelector('meta[name="theme-color"]').content=dark?'#102c20':'#164b36';}apply();document.addEventListener('DOMContentLoaded',()=>{apply();document.getElementById('themeToggle').addEventListener('click',()=>{choice=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('infoespinar-theme',choice)}catch{}apply()});});media.addEventListener?.('change',()=>{if(!choice)apply()});})();
+(()=>{const root=document.documentElement;const media=matchMedia('(prefers-color-scheme: dark)');let choice;try{choice=localStorage.getItem('infoespinar-theme')}catch{};function apply(){const dark=(choice|| (media.matches?'dark':'light'))==='dark';root.dataset.theme=dark?'dark':'light';const btn=document.getElementById('themeToggle');if(btn){btn.innerHTML=dark?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14.2A9 9 0 0 1 9.8 3.2a9 9 0 1 0 11 11Z"/></svg>';btn.setAttribute('aria-label',dark?'Activar modo claro':'Activar modo oscuro');btn.title=dark?'Activar modo claro':'Activar modo oscuro';btn.setAttribute('aria-pressed',String(dark));}document.querySelector('meta[name="theme-color"]').content=dark?'#102c20':'#164b36';}apply();document.addEventListener('DOMContentLoaded',()=>{apply();document.getElementById('themeToggle').addEventListener('click',()=>{choice=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('infoespinar-theme',choice)}catch{}apply()});});media.addEventListener?.('change',()=>{if(!choice)apply()});})();
 </script>
 </head>
 <body>
@@ -31,7 +37,7 @@ button{border:1px solid transparent;border-radius:6px;padding:10px 15px;min-heig
     <img src="https://i.imgur.com/di5CaLV.png" class="header-bandera" alt="Bandera El Espinar">
     <h1>infoespinar.com</h1>
   </a>
-  <button type="button" id="themeToggle" class="theme-toggle" aria-pressed="false">Modo oscuro</button>
+  <button type="button" id="themeToggle" class="theme-toggle" aria-pressed="false" aria-label="Activar modo oscuro">☾</button>
   </div>
   <div class="header-inner"><p>Foro vecinal de El Espinar, San Rafael, Los Ángeles de San Rafael, La Estación y Gudillos</p></div>
 </header>
@@ -397,11 +403,13 @@ function renderSession() {
   const nombre = obtenerNombreVisible();
 
   contenedor.innerHTML = `
-    <span class="session-name">@${esc(nombre)}</span>
+    <details class="account-menu" id="accountMenu"><summary>@${esc(nombre)}</summary><div class="account-options"><button type="button" id="myProfile">Mi perfil</button><button type="button" id="myTopics">Mis temas</button><button type="button" id="logout">Cerrar sesión</button></div></details>
     ${isMod ? '<button class="sec" id="moderation">Denuncias</button>' : ""}
-    <button class="sec" id="logout">Salir</button>
+
   `;
 
+  $("#myProfile").onclick = () => { $("#accountMenu").open=false; location.hash="#mi-perfil"; };
+  $("#myTopics").onclick = () => { $("#accountMenu").open=false; location.hash="#autor-"+encodeURIComponent(user.uid); };
   if ($("#moderation")) $("#moderation").onclick = () => { location.hash = "#moderacion"; };
   $("#logout").onclick = async () => {
     await signOut(auth);
@@ -661,11 +669,24 @@ function bindVerify() {
    NAVEGACIÓN
 -------------------------- */
 
+function viewProfile() {
+  ++viewVersion;
+  const account = user;
+  const password = account.providerData.some(p => p.providerId === "password");
+  const providers = account.providerData.map(p => ({"google.com":"Google","facebook.com":"Facebook","password":"Correo electrónico"}[p.providerId] || p.providerId)).join(", ");
+  $("#app").innerHTML = `<button class="sec" id="profileBack">← Volver a los temas</button><section class="card profile-card"><h2>Mi perfil</h2><p class="hint">Estos datos de acceso solo se muestran en tu área personal.</p><label>Nombre de usuario</label><p><strong>@${esc(obtenerNombreVisible())}</strong></p><p class="hint">El nombre registrado es permanente para evitar confusiones entre vecinos.</p><label>Correo electrónico</label><p class="profile-email">${esc(account.email || "No disponible")}</p><label>Método de acceso</label><p>${esc(providers || "No disponible")}</p><div class="row"><button id="profileTopics">Mis temas</button>${password && account.email ? '<button class="sec" id="profilePassword">Cambiar contraseña</button>' : ''}</div><p id="profileStatus" role="status" class="hint"></p></section>${necesitaUsername() ? usernameBox() : ""}`;
+  $("#profileBack").onclick=()=>{location.hash=""};
+  $("#profileTopics").onclick=()=>{location.hash="#autor-"+encodeURIComponent(account.uid)};
+  if(necesitaUsername()) bindUsername();
+  const btn=$("#profilePassword");
+  if(btn) btn.onclick=async()=>{btn.disabled=true;const status=$("#profileStatus");try{await sendPasswordResetEmail(auth,account.email);status.textContent="Te hemos enviado un correo para cambiar la contraseña.";}catch(e){status.textContent=errText(e);}finally{btn.disabled=false;}};
+}
+
 function route() {
   const hash = location.hash || "";
   try { decodeURIComponent(hash); } catch { location.hash = ""; return; }
 
-  if (hash === "#moderacion" && isMod) { viewModeration(); } else if (hash.startsWith("#hilo-")) {
+  if (hash === "#mi-perfil" && user) { viewProfile(); } else if (hash === "#moderacion" && isMod) { viewModeration(); } else if (hash.startsWith("#hilo-")) {
     viewThread(decodeURIComponent(hash.replace("#hilo-", "")));
   } else if (hash.startsWith("#autor-")) {
     viewAuthor(decodeURIComponent(hash.replace("#autor-", "")));
@@ -1057,7 +1078,8 @@ async function viewAuthor(rawParam) {
         : t.authorId === targetValue
     );
 
-    const nombreAutor = temasAutor[0]?.authorName || temasAutor[0]?.nombre || (isByName ? targetValue : "Usuario");
+    const own = !isByName && user?.uid === targetValue;
+    const nombreAutor = (own ? obtenerNombreVisible() : null) || temasAutor[0]?.authorName || temasAutor[0]?.nombre || (isByName ? targetValue : "Usuario");
 
     app.innerHTML = `
       <div class="row" style="margin-bottom:12px">
@@ -1065,7 +1087,7 @@ async function viewAuthor(rawParam) {
       </div>
 
       <div class="card intro-card">
-        <h2>Temas creados por @${esc(nombreAutor)}</h2>
+        <h2>${own ? "Mis temas" : `Temas creados por @${esc(nombreAutor)}`}</h2>
         <p class="auth-intro">Mostrando ${temasAutor.length} ${temasAutor.length === 1 ? "tema" : "temas"} publicados.</p>
       </div>
 
@@ -1379,7 +1401,7 @@ async function eliminarRespuesta(threadId, postId) {
 async function editarPublicacion(tid, pid, data) {
   const version = viewVersion;
   const dialog = document.createElement("dialog");
-  dialog.style.cssText = "margin:auto;width:min(92vw,600px);padding:22px;border:1px solid #ddd;border-radius:16px;background:#fffefa";
+  dialog.style.cssText = "margin:auto;width:min(92vw,600px);padding:22px;border:1px solid var(--line);border-radius:8px;background:var(--card)";
   dialog.innerHTML = `<form><h2>Editar publicación</h2>${pid ? "" : '<label>Título<input name="title" maxlength="120" required></label>'}<label>Mensaje<textarea name="body" rows="8" maxlength="${pid ? 3000 : 5000}" required></textarea></label><p class="hint" role="alert"></p><div class="row"><button type="submit">Guardar</button><button type="button" class="sec">Cancelar</button></div></form>`;
   document.body.append(dialog);
   const form = dialog.querySelector("form");
