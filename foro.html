@@ -845,7 +845,7 @@ import {
   orderBy,
   limit,
   getDocs,
-  serverTimestamp
+  serverTimestamp, updateDoc, runTransaction, where, startAfter
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const appFirebase = initializeApp({
@@ -860,7 +860,7 @@ const appFirebase = initializeApp({
 const auth = getAuth(appFirebase);
 const db = getFirestore(appFirebase);
 
-const IMGBB_API_KEY = "889d9ccbbcd91efdb92e1cdaee18b11d";
+const IMGBB_API_KEY = "889d9ccbbcd91efdb92e1cdaee18b11d"; // Clave pública: vigilar abusos.
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024; // 3 MB
 
 const $ = selector => document.querySelector(selector);
@@ -868,6 +868,8 @@ const $ = selector => document.querySelector(selector);
 let user = null;
 let profile = null;
 let isMod = false;
+let viewVersion = 0;
+let savedNucleo = "todos", savedCat = "todos";
 
 const CATS = {
   general: "General",
@@ -931,7 +933,7 @@ function obtenerNucleosDeTema(tema) {
 }
 
 function esParaTodosLosNucleos(tema) {
-  return obtenerNucleosDeTema(tema).length === ORDEN_NUCLEOS.length;
+  return new Set(obtenerNucleosDeTema(tema)).size === ORDEN_NUCLEOS.length;
 }
 
 function formatearNucleosTema(tema) {
@@ -1042,7 +1044,7 @@ function fmt(fecha) {
 
 function obtenerNombreVisible() {
   if (profile && profile.username) return profile.username;
-  return user?.displayName || user?.email || "Usuario";
+  return "Usuario";
 }
 
 function autorBoton(nombre, authorId) {
@@ -1051,7 +1053,7 @@ function autorBoton(nombre, authorId) {
   const param = authorId ? `autor-${encodeURIComponent(authorId)}` : `autor-nombre-${encodeURIComponent(limpio)}`;
 
   return `
-    <button type="button" class="author-link" data-author-hash="${param}" title="Ver temas de ${esc(limpio)}">
+    <button type="button" class="author-link" data-author-hash="${esc(param)}" title="Ver temas de ${esc(limpio)}">
       <span class="author-avatar">${esc(inicial)}</span>
       <span class="author-name">${esc(limpio)}</span>
     </button>
@@ -1136,7 +1138,7 @@ onAuthStateChanged(auth, async currentUser => {
           role: "user",
           username: "",
           usernameLower: "",
-          name: user.displayName || user.email || "Usuario",
+          name: "",
           createdAt: serverTimestamp()
         });
         const fresh = await getDoc(ref);
@@ -1167,9 +1169,11 @@ function renderSession() {
 
   contenedor.innerHTML = `
     <span class="session-name">@${esc(nombre)}</span>
+    ${isMod ? '<button class="sec" id="moderation">Denuncias</button>' : ""}
     <button class="sec" id="logout">Salir</button>
   `;
 
+  if ($("#moderation")) $("#moderation").onclick = () => { location.hash = "#moderacion"; };
   $("#logout").onclick = async () => {
     await signOut(auth);
   };
@@ -1219,28 +1223,18 @@ function bindUsername() {
     btn.textContent = "Guardando…";
 
     try {
-      const unameDoc = await getDoc(doc(db, "usernames", lower));
-      if (unameDoc.exists() && unameDoc.data().uid !== user.uid) {
-        errorEl.innerHTML = '<p class="err">Ese nombre de usuario ya está en uso. Prueba con otro.</p>';
-        btn.disabled = false;
-        btn.textContent = "Guardar nombre de usuario";
-        return;
-      }
-
-      await setDoc(doc(db, "usernames", lower), {
-        uid: user.uid,
-        username: raw
+      const uid = user.uid;
+      await runTransaction(db, async tx => {
+        const nr = doc(db, "usernames", lower);
+        const pr = doc(db, "users", uid);
+        const ns = await tx.get(nr);
+        const ps = await tx.get(pr);
+        if (!ps.exists()) throw new Error("No se ha creado tu perfil. Vuelve a iniciar sesión.");
+        if (ns.exists() && ns.data().uid !== uid) throw new Error("Ese nombre ya está en uso.");
+        if (ps.data().usernameLower && ps.data().usernameLower !== lower) throw new Error("El nombre ya está registrado.");
+        tx.set(nr, {uid, username:raw});
+        tx.update(pr, {username:raw, usernameLower:lower, name:"", updatedAt:serverTimestamp()});
       });
-
-      await setDoc(doc(db, "users", user.uid), {
-        role: profile?.role || "user",
-        username: raw,
-        usernameLower: lower,
-        name: user.displayName || user.email || raw,
-        createdAt: profile?.createdAt || serverTimestamp(),
-        updatedAt: serverTimestamp()
-      }, { merge: true });
-
       profile = { ...(profile || {}), username: raw, usernameLower: lower };
       renderSession();
       route();
@@ -1342,8 +1336,7 @@ function bindAuth() {
       try {
         const credencial = await createUserWithEmailAndPassword(auth, correo, password);
         await sendEmailVerification(credencial.user);
-        $("#authError").innerHTML =
-          '<p class="msg">Cuenta creada. Te hemos enviado un correo para verificarla.</p>';
+        alert("Cuenta creada. Te hemos enviado un correo para verificarla.");
       } catch (error) {
         mostrarError("#authError", error);
       }
@@ -1424,6 +1417,7 @@ function bindVerify() {
     refresh.onclick = async () => {
       try {
         await user.reload();
+        await user.getIdToken(true);
         user = auth.currentUser;
         renderSession();
         route();
@@ -1440,8 +1434,9 @@ function bindVerify() {
 
 function route() {
   const hash = location.hash || "";
+  try { decodeURIComponent(hash); } catch { location.hash = ""; return; }
 
-  if (hash.startsWith("#hilo-")) {
+  if (hash === "#moderacion" && isMod) { viewModeration(); } else if (hash.startsWith("#hilo-")) {
     viewThread(decodeURIComponent(hash.replace("#hilo-", "")));
   } else if (hash.startsWith("#autor-")) {
     viewAuthor(decodeURIComponent(hash.replace("#autor-", "")));
@@ -1467,6 +1462,7 @@ function activarEnlacesAutor(contenedor = document) {
 -------------------------- */
 
 async function viewList() {
+  const version = ++viewVersion;
   const app = $("#app");
 
   app.innerHTML = `
@@ -1503,7 +1499,7 @@ async function viewList() {
           placeholder="Escribe aquí tu mensaje. Puedes escribir enlaces como [Ver noticia](elespinar.es/aviso) o pegar una dirección sin poner https://"></textarea>
 
         <label for="newImage">Adjuntar imagen (opcional, máx. 3 MB)</label>
-        <input id="newImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+        <input id="newImage" type="file"  accept="image/jpeg,image/png,image/webp,image/gif">
         <p class="hint" id="newImageHint">Sin imagen adjunta.</p>
 
         <fieldset>
@@ -1555,7 +1551,7 @@ async function viewList() {
     <details class="card">
       <summary>Filtros y exploración</summary>
       <p class="auth-intro">
-        Ordenados por núcleo y fecha de creación (más recientes primero). Filtra por núcleo o categoría.
+        Ordenados por núcleo, categoría y fecha. Los filtros se aplican a los temas cargados; pulsa Cargar más para consultar los anteriores.
       </p>
 
       <div class="filtro-t">Núcleo</div>
@@ -1581,9 +1577,12 @@ async function viewList() {
     </div>
   `);
 
-  let nucleoSeleccionado = "todos";
-  let categoriaSeleccionada = "todos";
+  let nucleoSeleccionado = savedNucleo;
+  let categoriaSeleccionada = savedCat;
   let temas = [];
+  let cursor = null, loading = false;
+  $("#lst").insertAdjacentHTML("afterend", `<button class="sec" id="moreThreads" hidden>Cargar más temas</button>`);
+  $("#moreThreads").onclick = cargarTemas;
 
   function timestampMs(tema) {
     if (!tema.createdAt) return 0;
@@ -1592,27 +1591,32 @@ async function viewList() {
   }
 
   async function cargarTemas() {
+    if (loading) return; loading = true;
     try {
       const consulta = query(
         collection(db, "threads"),
         orderBy("createdAt", "desc"),
-        limit(200)
+        ...(cursor ? [startAfter(cursor)] : []), limit(30)
       );
 
       const resultado = await getDocs(consulta);
+      if (version !== viewVersion) return;
 
-      temas = resultado.docs
-        .map(documento => ({ id: documento.id, ...documento.data() }))
+      cursor = resultado.docs.at(-1) || cursor;
+      $("#moreThreads").hidden = resultado.size < 30;
+      temas = temas.concat(resultado.docs
+        .map(documento => ({ ...documento.data(), id: documento.id })))
         .sort((a, b) => timestampMs(b) - timestampMs(a));
 
       pintarTemas();
     } catch (error) {
+      if (version !== viewVersion) return;
       $("#lst").innerHTML = `
         <div class="msg">
           No se han podido cargar los temas. ${esc(errText(error))}
         </div>
       `;
-    }
+    } finally { loading = false; }
   }
 
   function pintarTemas() {
@@ -1645,7 +1649,7 @@ async function viewList() {
             return paraTodos;
           }
           if (paraTodos) {
-            return false;
+            return nucleoSeleccionado !== "todos";
           }
           return obtenerNucleosDeTema(t).includes(seccionKey);
         })
@@ -1655,7 +1659,10 @@ async function viewList() {
 
       html += `<h2 class="grupo" style="--g:${colorGrupo(seccionKey)}">${esc(nucleosDe(seccionKey))}</h2>`;
 
+      let ultimaCategoria = null;
+      temasSeccion.sort((a,b)=>Object.keys(CATS).indexOf(a.categoria)-Object.keys(CATS).indexOf(b.categoria) || timestampMs(b)-timestampMs(a));
       temasSeccion.forEach(tema => {
+        if (ultimaCategoria !== tema.categoria) { html += `<h3 class="reply-heading">${esc(catDe(tema.categoria))}</h3>`; ultimaCategoria = tema.categoria; }
         const nombre = tema.authorName || tema.nombre || "Usuario";
         const fecha = fmt(tema.createdAt);
         const color = etiqueta(tema.categoria);
@@ -1674,12 +1681,11 @@ async function viewList() {
               <strong>${esc(tema.title || "Sin título")}</strong>
 
               <div class="thread-bottom">
-                <div class="thread-meta" onclick="event.preventDefault()">
-                  ${autorBoton(nombre, tema.authorId)}
-                </div>
+                <div class="thread-meta">${esc(nombre)}</div>
                 <span class="post-date">${esc(fecha)}</span>
               </div>
             </a>
+            ${autorBoton(nombre, tema.authorId)}
           </div>
         `;
       });
@@ -1705,15 +1711,18 @@ async function viewList() {
   }
 
   configurarFiltros($("#filterNucleo"), valor => {
-    nucleoSeleccionado = valor;
+    nucleoSeleccionado = savedNucleo = valor;
     pintarTemas();
   });
 
   configurarFiltros($("#filterCat"), valor => {
-    categoriaSeleccionada = valor;
+    categoriaSeleccionada = savedCat = valor;
     pintarTemas();
   });
 
+  for (const [selector, value] of [["#filterNucleo",savedNucleo],["#filterCat",savedCat]]) {
+    $(selector).querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.value===value)));
+  }
   await cargarTemas();
 }
 
@@ -1785,6 +1794,7 @@ async function publicarTema() {
 -------------------------- */
 
 async function viewAuthor(rawParam) {
+  const version = ++viewVersion;
   const app = $("#app");
   const isByName = rawParam.startsWith("nombre-");
   const targetValue = isByName ? rawParam.replace("nombre-", "") : rawParam;
@@ -1801,11 +1811,11 @@ async function viewAuthor(rawParam) {
   try {
     const consulta = query(
       collection(db, "threads"),
-      orderBy("createdAt", "desc"),
-      limit(200)
+      where(isByName ? "authorName" : "authorId", "==", targetValue)
     );
     const snap = await getDocs(consulta);
-    const todos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (version !== viewVersion) return;
+    const todos = snap.docs.map(d => ({ ...d.data(), id: d.id })).sort((a,b)=>(b.createdAt?.seconds || 0)-(a.createdAt?.seconds || 0));
 
     const temasAutor = todos.filter(t =>
       isByName
@@ -1849,6 +1859,7 @@ async function viewAuthor(rawParam) {
 
     $("#backList").onclick = () => { location.hash = ""; };
   } catch (error) {
+    if (version !== viewVersion) return;
     app.innerHTML = `
       <div class="msg">No se han podido cargar los temas del usuario. ${esc(errText(error))}</div>
     `;
@@ -1860,6 +1871,7 @@ async function viewAuthor(rawParam) {
 -------------------------- */
 
 async function viewThread(id) {
+  const version = ++viewVersion;
   const app = $("#app");
 
   app.innerHTML = `
@@ -1874,6 +1886,7 @@ async function viewThread(id) {
   try {
     const ref = doc(db, "threads", id);
     const snap = await getDoc(ref);
+    if (version !== viewVersion) return;
 
     if (!snap.exists()) {
       app.innerHTML = `
@@ -1892,6 +1905,7 @@ async function viewThread(id) {
     );
 
     const postsSnap = await getDocs(postsQuery);
+    if (version !== viewVersion) return;
     const posts = postsSnap.docs.map(documento => ({
       id: documento.id,
       ...documento.data()
@@ -1923,6 +1937,7 @@ async function viewThread(id) {
         ${renderImagen(tema.imageUrl || tema.image, tema.title || "Imagen del tema")}
 
         <div class="thread-actions">
+          ${user?.uid === tema.authorId && user.emailVerified ? '<button class="link" id="editThread">Editar tema</button>' : ""}
           <button class="link" id="reportThread">Denunciar tema</button>
           ${user && (isMod || user.uid === tema.authorId)
             ? '<button class="link" id="deleteThread">Eliminar tema</button>'
@@ -1946,6 +1961,7 @@ async function viewThread(id) {
               ${renderImagen(post.imageUrl || post.image, "Imagen de respuesta")}
 
               <div class="thread-actions">
+                ${user?.uid === post.authorId && user.emailVerified ? `<button class="link editPost" data-id="${esc(post.id)}">Editar</button>` : ""}
                 <button class="link reportPost" data-id="${esc(post.id)}">Denunciar</button>
                 ${user && (isMod || user.uid === post.authorId)
                   ? `<button class="link deletePost" data-id="${esc(post.id)}">Eliminar</button>`
@@ -1974,7 +1990,7 @@ async function viewThread(id) {
             placeholder="Escribe tu respuesta. Puedes escribir enlaces como [Ver noticia](elespinar.es/aviso) o pegar una dirección sin poner https://"></textarea>
 
           <label for="replyImage">Adjuntar imagen (opcional, máx. 3 MB)</label>
-          <input id="replyImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+          <input id="replyImage" type="file"  accept="image/jpeg,image/png,image/webp,image/gif">
           <p class="hint" id="replyImageHint">Sin imagen adjunta.</p>
 
           <div class="row" style="margin-top:10px">
@@ -2004,6 +2020,8 @@ async function viewThread(id) {
       $("#sendReply").onclick = () => publicarRespuesta(id);
     }
 
+    if ($("#editThread")) $("#editThread").onclick = () => editarPublicacion(id, null, tema);
+    app.querySelectorAll(".editPost").forEach(b => b.onclick = () => editarPublicacion(id, b.dataset.id, posts.find(p => p.id === b.dataset.id)));
     $("#reportThread").onclick = () => denunciar("thread", id, id);
 
     const deleteThread = $("#deleteThread");
@@ -2019,6 +2037,7 @@ async function viewThread(id) {
       boton.onclick = () => eliminarRespuesta(id, boton.dataset.id);
     });
   } catch (error) {
+    if (version !== viewVersion) return;
     app.innerHTML = `
       <div class="msg">No se ha podido cargar la conversación. ${esc(errText(error))}</div>
     `;
@@ -2079,8 +2098,8 @@ async function publicarRespuesta(threadId) {
 -------------------------- */
 
 async function denunciar(tipo, elementoId, threadId) {
-  if (!user) {
-    alert("Necesitas iniciar sesión para denunciar.");
+  if (!user || !user.emailVerified) {
+    alert("Necesitas iniciar sesión y verificar tu correo para denunciar.");
     return;
   }
 
@@ -2088,7 +2107,7 @@ async function denunciar(tipo, elementoId, threadId) {
   if (!motivo || !motivo.trim()) return;
 
   try {
-    await addDoc(collection(db, "reports"), {
+    await setDoc(doc(db, "reports", `${user.uid}_${tipo}_${threadId}_${elementoId}`), {
       type: tipo,
       elementId,
       threadId,
@@ -2127,12 +2146,45 @@ async function eliminarRespuesta(threadId, postId) {
   }
 }
 
+async function editarPublicacion(tid, pid, data) {
+  const version = viewVersion;
+  const dialog = document.createElement("dialog");
+  dialog.style.cssText = "margin:auto;width:min(92vw,600px);padding:22px;border:1px solid #ddd;border-radius:16px;background:#fffefa";
+  dialog.innerHTML = `<form><h2>Editar publicación</h2>${pid ? "" : '<label>Título<input name="title" maxlength="120" required></label>'}<label>Mensaje<textarea name="body" rows="8" maxlength="${pid ? 3000 : 5000}" required></textarea></label><p class="hint" role="alert"></p><div class="row"><button type="submit">Guardar</button><button type="button" class="sec">Cancelar</button></div></form>`;
+  document.body.append(dialog);
+  const form = dialog.querySelector("form");
+  if (!pid) form.elements.title.value = data.title || "";
+  form.elements.body.value = data.body || "";
+  dialog.querySelector(".sec").onclick = () => dialog.close();
+  dialog.addEventListener("close", () => dialog.remove(), {once:true});
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const payload = {body:form.elements.body.value.trim()};
+    if (!pid) payload.title = form.elements.title.value.trim();
+    if (!payload.body || (!pid && !payload.title)) return;
+    const btn = form.querySelector('[type="submit"]'); btn.disabled = true;
+    try { await updateDoc(pid ? doc(db,"threads",tid,"posts",pid) : doc(db,"threads",tid),payload); dialog.close(); if (version === viewVersion) viewThread(tid); }
+    catch(e) { dialog.querySelector('[role="alert"]').textContent = errText(e); btn.disabled = false; }
+  };
+  dialog.showModal();
+}
+
+async function viewModeration() {
+  const version = ++viewVersion;
+  const app = $("#app");
+  app.innerHTML = '<div class="card">Cargando denuncias…</div>';
+  try {
+    const snap = await getDocs(query(collection(db,"reports"),orderBy("createdAt","desc"),limit(100)));
+    if (version !== viewVersion || !isMod) return;
+    app.innerHTML = `<div class="card"><h2>Denuncias pendientes</h2><a href="#">Volver a los temas</a><p class="hint">Hasta 100 denuncias recientes. Revisa la publicación antes de eliminarla.</p>${snap.empty ? '<p>No hay denuncias.</p>' : snap.docs.map(d => {const r=d.data(); return `<div class="card"><p>${esc(r.type === "post" ? "Respuesta" : "Tema")} · ${esc(fmt(r.createdAt))}</p><p class="body">${esc(r.reason)}</p><a href="#hilo-${encodeURIComponent(r.threadId)}">Revisar conversación</a><div class="row"><button class="sec dismissReport" data-id="${esc(d.id)}">Archivar denuncia</button></div></div>`;}).join("")}</div>`;
+    app.querySelectorAll(".dismissReport").forEach(b => b.onclick = async () => {if (!confirm("¿Archivar esta denuncia?")) return; b.disabled=true; try {await deleteDoc(doc(db,"reports",b.dataset.id)); if(version===viewVersion) viewModeration();} catch(e){alert(errText(e));b.disabled=false;}});
+  } catch(e) {if(version===viewVersion) app.textContent=errText(e);}
+}
+
 /* -------------------------
    INICIO
 -------------------------- */
 
-renderSession();
-route();
 </script>
 </body>
 </html>
