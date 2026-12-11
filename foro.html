@@ -25,6 +25,8 @@ button{border:1px solid transparent;border-radius:6px;padding:10px 15px;min-heig
 .grupo{font-size:1.5rem;line-height:1.25;margin:32px 0 13px;padding:11px 14px;background:var(--green-soft);color:var(--green-dark);border:0;border-radius:5px;display:flex;align-items:center;gap:10px}.grupo::before{content:'';width:12px;height:12px;border-radius:50%;background:var(--g,var(--green));flex-shrink:0}.thread-card-wrap{margin:0 0 13px 15px;border:1px solid var(--line);border-radius:6px;box-shadow:none}.thread-card-wrap:hover{border-color:var(--line)}a.thread,.thread-card-wrap a.thread{border-left:0}.thread strong{font-size:1.125rem;font-weight:650;line-height:1.4}.cat{border:0;padding:0;background:none;color:var(--muted);font-size:.875rem;font-weight:400}.thread-original{border-top:1px solid var(--line)}.post-card,.intro-card{border-left:1px solid var(--line)}.thread-card-wrap .thread-footer{background:var(--paper)}
 .account-menu{position:relative}.account-menu summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font-weight:650;overflow-wrap:anywhere}.account-menu summary::-webkit-details-marker{display:none}.account-menu summary::after{content:'⌄';margin-left:5px}.account-options{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:190px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px;box-shadow:0 5px 16px #0002}.account-options button{display:block;width:100%;text-align:left;background:transparent;color:var(--ink);border:0}.account-options button:hover{background:var(--green-soft)}.profile-email{overflow-wrap:anywhere}.profile-card .row{margin-top:16px}.profile-card h2{margin-bottom:14px}.profile-card label{margin-top:12px}
 @media(max-width:560px){.grupo{font-size:1.35rem}.thread-card-wrap{margin-left:8px}.thread strong{font-size:1.0625rem}.header-bandera{width:34px;height:34px}.header-inner:first-child{gap:6px}}
+
+.view-switch{display:flex;gap:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:8px;margin:12px 0 20px}.view-switch button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;background:transparent;color:var(--ink);border:0;border-radius:5px;font-size:1rem}.view-switch button[aria-pressed=true]{background:var(--green-soft);color:var(--green-dark);box-shadow:inset 0 -3px 0 var(--green);font-weight:700}.view-switch svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}.feed-card{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:0 auto 18px;max-width:740px;overflow:hidden}.feed-inner{padding:16px}.feed-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}.feed-meta .author-link{padding:0;min-height:44px}.feed-location{color:var(--muted);font-size:.875rem;margin:4px 0 12px;overflow-wrap:anywhere}.feed-card h2{font-size:1.25rem;line-height:1.35;margin:0 0 10px}.feed-card h2 a{color:var(--ink);text-decoration:none}.feed-card .body{overflow-wrap:anywhere}.feed-card .post-image{display:block;max-width:100%;max-height:520px;object-fit:contain;margin:12px auto 0}.feed-bottom{border-top:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.feed-bottom a{color:var(--green-dark);font-weight:650;display:inline-flex;align-items:center;min-height:44px}.feed-bottom .cat{color:var(--muted)}#moreThreads{display:block;margin:16px auto} .feed-status{color:var(--muted);text-align:center;font-size:.9rem}
 </style>
 <script>
 (()=>{const root=document.documentElement;const media=matchMedia('(prefers-color-scheme: dark)');let choice;try{choice=localStorage.getItem('infoespinar-theme')}catch{};function apply(){const dark=(choice|| (media.matches?'dark':'light'))==='dark';root.dataset.theme=dark?'dark':'light';const btn=document.getElementById('themeToggle');if(btn){btn.innerHTML=dark?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14.2A9 9 0 0 1 9.8 3.2a9 9 0 1 0 11 11Z"/></svg>';btn.setAttribute('aria-label',dark?'Activar modo claro':'Activar modo oscuro');btn.title=dark?'Activar modo claro':'Activar modo oscuro';btn.setAttribute('aria-pressed',String(dark));}document.querySelector('meta[name="theme-color"]').content=dark?'#102c20':'#164b36';}apply();document.addEventListener('DOMContentLoaded',()=>{apply();document.getElementById('themeToggle').addEventListener('click',()=>{choice=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('infoespinar-theme',choice)}catch{}apply()});});media.addEventListener?.('change',()=>{if(!choice)apply()});})();
@@ -105,6 +107,8 @@ let profile = null;
 let isMod = false;
 let viewVersion = 0;
 let savedNucleo = "todos", savedCat = "todos";
+let listMode = "feed";
+try { if (localStorage.getItem("infoespinar-list-mode") === "foro") listMode = "foro"; } catch {}
 
 const CATS = {
   general: "General",
@@ -723,6 +727,10 @@ async function viewList() {
       <button type="button" id="openCompose" aria-expanded="false">＋ Publicar tema</button>
       <button type="button" id="openFilters" aria-expanded="false" aria-controls="filterPanel">Filtrar temas</button>
     </div>
+    <div class="view-switch" role="group" aria-label="Modo de visualización">
+      <button type="button" data-mode="feed" aria-pressed="${listMode === "feed"}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="7" rx="1"/><rect x="4" y="14" width="16" height="7" rx="1"/></svg> Publicaciones</button>
+      <button type="button" data-mode="foro" aria-pressed="${listMode === "foro"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1"/></svg> Foro</button>
+    </div>
     <div id="listContent"></div>
   `;
 
@@ -847,9 +855,28 @@ async function viewList() {
   let nucleoSeleccionado = savedNucleo;
   let categoriaSeleccionada = savedCat;
   let temas = [];
-  let cursor = null, loading = false;
+  let cursor = null, loading = false, hasMore = true, failed = false, observer;
   $("#lst").insertAdjacentHTML("afterend", `<button class="sec" id="moreThreads" hidden>Cargar más temas</button>`);
   $("#moreThreads").onclick = cargarTemas;
+  const more = $("#moreThreads");
+  more.insertAdjacentHTML("afterend", '<div id="feedStatus" class="feed-status" role="status"></div>');
+  function syncObserver() {
+    observer?.disconnect();
+    if (listMode === "feed" && hasMore && !failed && !loading && "IntersectionObserver" in window) {
+      observer = new IntersectionObserver(entries => {
+        if (version !== viewVersion || !more.isConnected) { observer.disconnect(); return; }
+        if (entries.some(e => e.isIntersecting)) cargarTemas();
+      }, {rootMargin:"150px"});
+      observer.observe(more);
+    }
+  }
+  app.querySelectorAll("[data-mode]").forEach(button => button.onclick = () => {
+    listMode = button.dataset.mode;
+    try { localStorage.setItem("infoespinar-list-mode", listMode); } catch {}
+    app.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === listMode)));
+    if (!loading || temas.length) pintarTemas();
+    syncObserver();
+  });
 
   function timestampMs(tema) {
     if (!tema.createdAt) return 0;
@@ -858,19 +885,20 @@ async function viewList() {
   }
 
   async function cargarTemas() {
-    if (loading) return; loading = true;
+    if (loading || !hasMore || version !== viewVersion) return; loading = true; failed = false;
+    observer?.disconnect(); more.disabled = true; more.textContent = "Cargando…";
     try {
       const consulta = query(
         collection(db, "threads"),
         orderBy("createdAt", "desc"),
-        ...(cursor ? [startAfter(cursor)] : []), limit(30)
+        ...(cursor ? [startAfter(cursor)] : []), limit(20)
       );
 
       const resultado = await getDocs(consulta);
       if (version !== viewVersion) return;
 
       cursor = resultado.docs.at(-1) || cursor;
-      $("#moreThreads").hidden = resultado.size < 30;
+      hasMore = resultado.size === 20; more.hidden = !hasMore;
       temas = temas.concat(resultado.docs
         .map(documento => ({ ...documento.data(), id: documento.id })))
         .sort((a, b) => timestampMs(b) - timestampMs(a));
@@ -878,12 +906,14 @@ async function viewList() {
       pintarTemas();
     } catch (error) {
       if (version !== viewVersion) return;
-      $("#lst").innerHTML = `
-        <div class="msg">
-          No se han podido cargar los temas. ${esc(errText(error))}
-        </div>
-      `;
-    } finally { loading = false; }
+      failed = true;
+      $("#feedStatus").textContent = "No se han podido cargar más temas. " + errText(error);
+      more.hidden = false;
+      if (!temas.length) $("#lst").innerHTML = "";
+    } finally {
+      loading = false;
+      if (version === viewVersion) { more.disabled = false; more.textContent = failed ? "Reintentar" : "Cargar más temas"; if (!failed) $("#feedStatus").textContent = hasMore ? "" : "Has llegado al final de las publicaciones."; syncObserver(); }
+    }
   }
 
   function pintarTemas() {
@@ -891,6 +921,15 @@ async function viewList() {
       categoriaSeleccionada === "todos" || tema.categoria === categoriaSeleccionada
     );
 
+    if (listMode === "feed") {
+      const visibles = filtradosPorCategoria.filter(t => nucleoSeleccionado === "todos" || (nucleoSeleccionado === "general_todos" ? esParaTodosLosNucleos(t) : esParaTodosLosNucleos(t) || obtenerNucleosDeTema(t).includes(nucleoSeleccionado)));
+      $("#lst").innerHTML = visibles.map(t => {
+        const href = "#hilo-" + encodeURIComponent(t.id);
+        return `<article class="feed-card"><div class="feed-inner"><div class="feed-meta">${autorBoton(t.authorName || t.nombre || "Usuario",t.authorId)}<span class="post-date">${esc(fmt(t.createdAt))}</span></div><div class="feed-location">${esc(formatearNucleosTema(t))}</div><h2><a href="${href}">${esc(t.title || "Sin título")}</a></h2><div class="body">${textoConEnlaces(t.body || "")}</div>${renderImagen(t.imageUrl || t.image,t.title || "Imagen del tema")}</div><div class="feed-bottom"><span class="cat">${esc(catDe(t.categoria))}</span><a href="${href}">Ver respuestas y comentar →</a></div></article>`;
+      }).join("") || `<div class="empty-state">${hasMore ? "No hay coincidencias entre los temas cargados. Puedes cargar más." : "No hay conversaciones en esta selección."}</div>`;
+      activarEnlacesAutor($("#lst"));
+      return;
+    }
     if (!filtradosPorCategoria.length) {
       $("#lst").innerHTML = `
         <div class="empty-state">
